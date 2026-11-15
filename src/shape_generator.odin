@@ -239,6 +239,8 @@ generate_plane :: proc (engine: ^Engine, meshes: ^Mesh_Asset_List, size_x, size_
 
    return (len(meshes) - 1), true 
 }
+
+
 //Pizza slice shape
 //spoke_count -> how many center spokes(not including the defeault spokes) 
 //ring_count -> how many rings to split the radius into.
@@ -292,6 +294,124 @@ generate_circular_sector :: proc(engine: ^Engine, arc_angle_degrees: f32, radius
     //draw triangles
     index = 0
     for y in 0..< ring_gaps {
+        for x in 0..< spoke_gaps {
+            ring_index :u32 = u32(y * spokes + x)
+            next_ring_index :u32 = u32((y + 1) * spokes + x)
+
+            indices[index] = ring_index
+            indices[index + 1] = next_ring_index + 1
+            indices[index + 2] = ring_index + 1
+
+            indices[index + 3] = ring_index
+            indices[index + 4] = next_ring_index
+            indices[index + 5] = next_ring_index + 1
+
+            index += 6
+
+        }
+    }
+
+    new_mesh := append_and_get_ref(&engine.scene.meshes, Mesh_Asset{})
+
+    new_mesh.name = strings.clone("Plane", engine.allocator)
+    new_mesh.allocator = engine.allocator
+    new_mesh.surfaces = make([dynamic]Geo_Surface, new_mesh.allocator)
+    
+    new_surface: Geo_Surface
+    new_surface.start_index = 0
+    new_surface.count = u32(len(indices))
+
+    append(&new_mesh.surfaces, new_surface)
+    new_mesh.mesh_buffers = upload_mesh(engine, indices[:], vertices[:]) or_return
+
+   return (len(engine.scene.meshes) - 1), true 
+}
+//Pizza slice shape
+//spoke_count -> how many center spokes(not including the defeault spokes) 
+//ring_count -> how many rings to split the radius into.
+generate_circular_sector2 :: proc(engine: ^Engine, arc_angle_degrees: f32, radius:f32, lod_zones: i32) -> (mesh_index:int, ok: bool){
+
+    center_offset :f32 = 1 
+    // base_zone_length :f32 = 50
+    base_zone_density :f32 = 2 
+
+    assert(arc_angle_degrees > 0)
+    // assert(radius > base_zone_length, "Radius must be at least 50 meters")
+
+    
+    micro_zones :f32
+    for i in 0..<lod_zones {
+        micro_zones += math.pow_f32(2.0, f32(i))
+    }
+    micro_size := (radius - center_offset) / micro_zones
+
+    
+    //derive the spoke count and subrings for the initial zone, calculating for ~square in the middle.
+
+    arc_rads := la.to_radians(arc_angle_degrees)
+
+
+    center :f32 = center_offset + micro_size   
+    base_center_arc_length := center * arc_rads 
+    
+
+    spoke_gaps: i32 = i32(math.round_f32(base_center_arc_length * base_zone_density)) 
+    spokes: i32 = spoke_gaps + 1
+     
+
+    zone_ring_gaps: i32 = i32(math.round_f32(micro_size * base_zone_density)) 
+    total_ring_gaps:= zone_ring_gaps * lod_zones
+    total_rings :i32 = total_ring_gaps + 1
+    sector_length := radius - center_offset
+
+    arc2 :=  arc_rads / 2
+    spoke_arc : f32 = arc_rads / f32(spoke_gaps)
+    angle :f32 = math.PI / 2
+    angle += arc2
+
+    indices:= make([]u32, spoke_gaps * total_ring_gaps * 6)
+    vertices:= make([]Vertex, spokes * total_rings)
+    defer delete(indices)
+    defer delete(vertices)
+    
+
+    is_odd: bool = spokes % 2 == 1
+    spokes_half :i32 = spokes / 2
+    //create vertices
+    index: u32 = 0
+    m_zones :f32 = 0
+    for z in 0..<lod_zones {
+       
+        m_zones += math.pow(2, f32(z))
+        log.infof("M_Zones: %v", m_zones)
+
+
+        zone_rad:f32 = center_offset + m_zones * micro_size
+        zone_rad2:f32 = (math.pow(2, f32(z + 1)) + m_zones) * micro_size
+        zone_ring_gap_size := (zone_rad2 - zone_rad) / f32(zone_ring_gaps)
+        end:i32 =(z==(lod_zones - 1) ?  zone_ring_gaps + 1: zone_ring_gaps)
+        for y in 0..< end{
+            ring_rad: f32 = zone_rad + f32(y) * zone_ring_gap_size
+            
+            for x in 0..< spokes {
+                spoke_angle := angle - (spoke_arc * f32(x))             
+                x:f32 = ring_rad * math.cos(spoke_angle)
+                y:f32 = ring_rad * math.sin(spoke_angle)
+                vertices[index] = {
+                    position = {x, y, 0},
+                    normal = {0,0,1},
+                    uv_x = 0,
+                    uv_y = 0,
+                    color = {1, 0, 0, 1},
+                }
+                index += 1
+            }
+        }
+    }
+
+    //draw triangles
+    index = 0
+    for y in 0..< total_ring_gaps {
         for x in 0..< spoke_gaps {
             ring_index :u32 = u32(y * spokes + x)
             next_ring_index :u32 = u32((y + 1) * spokes + x)
