@@ -47,65 +47,62 @@ engine_draw_geometry :: proc(self: ^Engine, cmd: vk.CommandBuffer) -> (ok: bool)
     }
     game_manager_game_render(&self.game_manager, &self.scene, self, cmd)
 
-    gpu_scene_data_buffer := create_buffer(self, size_of(GPU_Scene_Data), {.UNIFORM_BUFFER}, .CPU_TO_GPU) or_return
 
-    deletion_queue_push(&frame.deletion_queue, gpu_scene_data_buffer)
-
-    scene_uniform_data := cast(^GPU_Scene_Data)gpu_scene_data_buffer.info.pMappedData
-    scene_uniform_data^ = self.scene_data
-
-    global_descriptor := descriptor_allocator_allocate(&frame.frame_descriptors, &self.scene_layout) or_return
-
-    writer: Descriptor_Writer
-    descriptor_writer_init(&writer, self.vk_device, &self.scene_layout)
-    descriptor_writer_write_buffer(&writer,
-        binding = 0,
-        buffer = gpu_scene_data_buffer.buffer,
-        size = size_of(GPU_Scene_Data)) or_return
-    descriptor_writer_update_set(&writer, global_descriptor)
-    for &draw in self.main_draw_context.opaque_surfaces {
-        material := &self.scene.materials[draw.material]
-
-        vk.CmdBindPipeline(cmd, .GRAPHICS, material.pipeline.pipeline)
-        vk.CmdBindDescriptorSets(
-            cmd,
-            .GRAPHICS,
-            material.pipeline.layout,
-            0,
-            1,
-            &global_descriptor,
-            0,
-            nil, 
-        )
-        vk.CmdBindDescriptorSets(
-            cmd,
-            .GRAPHICS,
-            material.pipeline.layout,
-            1,
-            1,
-            &material.material_set,
-            0,
-            nil,
-        )
-        
-        vk.CmdBindIndexBuffer(cmd, draw.index_buffer, 0, .UINT32)
-
-        push_constants := GPU_Draw_Push_Constants {
-            vertex_buffer = draw.vertex_buffer_address,
-            world_matrix = draw.transform,
-        }
-
-        vk.CmdPushConstants(
-            cmd, 
-            material.pipeline.layout, 
-            {.VERTEX}, 
-            0, 
-            size_of(GPU_Draw_Push_Constants), 
-            &push_constants,
-        )
-
-        vk.CmdDrawIndexed(cmd, draw.index_count, 1, draw.first_index, 0, 0)
-    }
+    //
+    // scene_uniform_data := self.scene.scene_gpu_data
+    //
+    // global_descriptor := descriptor_allocator_allocate(&frame.frame_descriptors, &self.scene_layout) or_return
+    //
+    // writer: Descriptor_Writer
+    // descriptor_writer_init(&writer, self.vk_device, &self.scene_layout)
+    // descriptor_writer_write_buffer(&writer,
+    //     binding = 0,
+    //     buffer = gpu_scene_data_buffer.buffer,
+    //     size = size_of(GPU_Scene_Data)) or_return
+    // descriptor_writer_update_set(&writer, global_descriptor)
+    // for &draw in self.main_draw_context.opaque_surfaces {
+    //     material := &self.scene.materials[draw.material]
+    //
+    //     vk.CmdBindPipeline(cmd, .GRAPHICS, material.pipeline.pipeline)
+    //     vk.CmdBindDescriptorSets(
+    //         cmd,
+    //         .GRAPHICS,
+    //         material.pipeline.layout,
+    //         0,
+    //         1,
+    //         &global_descriptor,
+    //         0,
+    //         nil, 
+    //     )
+    //     vk.CmdBindDescriptorSets(
+    //         cmd,
+    //         .GRAPHICS,
+    //         material.pipeline.layout,
+    //         1,
+    //         1,
+    //         &material.material_set,
+    //         0,
+    //         nil,
+    //     )
+    //
+    //     vk.CmdBindIndexBuffer(cmd, draw.index_buffer, 0, .UINT32)
+    //
+    //     push_constants := GPU_Draw_Push_Constants {
+    //         vertex_buffer = draw.vertex_buffer_address,
+    //         world_matrix = draw.transform,
+    //     }
+    //
+    //     vk.CmdPushConstants(
+    //         cmd, 
+    //         material.pipeline.layout, 
+    //         {.VERTEX}, 
+    //         0, 
+    //         size_of(GPU_Draw_Push_Constants), 
+    //         &push_constants,
+    //     )
+    //
+    //     vk.CmdDrawIndexed(cmd, draw.index_count, 1, draw.first_index, 0, 0)
+    // }
 
     vk.CmdEndRendering(cmd)
 
@@ -113,6 +110,7 @@ engine_draw_geometry :: proc(self: ^Engine, cmd: vk.CommandBuffer) -> (ok: bool)
 }
 
 @(require_results)
+
 engine_draw_background :: proc(self: ^Engine, cmd: vk.CommandBuffer) -> (ok: bool) {
     effect := &self.background_effect
 
@@ -147,8 +145,8 @@ engine_draw_imgui :: proc(self: ^Engine, cmd: vk.CommandBuffer, target_view: vk.
 
 @(require_results)
 engine_draw ::proc(self: ^Engine) -> (ok: bool){
-    engine_update_scene(self)
     frame := engine_get_current_frame(self)
+
     //waits for the gpu to finish working
     vk_check(vk.WaitForFences(self.vk_device, 1, &frame.render_fence, true, 1e9)) or_return
     vk_check(vk.ResetFences(self.vk_device, 1, &frame.render_fence)) or_return
@@ -179,7 +177,6 @@ engine_draw ::proc(self: ^Engine) -> (ok: bool){
         This whole section can be difficult to understand but the basic 'gist is that our image buffers contain garbage from the prvious frames. So transitioning them is more like re-initializing them to the state we need. During the lifetime of the frame the GPU is doing crazy bullshit to optimize the hell out out of the data which by the next frame leaves the buffers in an undefined state.
     */
     
-    
     transition_image(cmd, self.draw_image.image, .UNDEFINED, .GENERAL)
 
     engine_draw_background(self, cmd) or_return
@@ -188,7 +185,7 @@ engine_draw ::proc(self: ^Engine) -> (ok: bool){
     transition_image(cmd, self.depth_image.image, .UNDEFINED, .DEPTH_ATTACHMENT_OPTIMAL)
 
     engine_draw_geometry(self, cmd) or_return
-         transition_image(cmd, self.draw_image.image, .COLOR_ATTACHMENT_OPTIMAL, .TRANSFER_SRC_OPTIMAL)
+    transition_image(cmd, self.draw_image.image, .COLOR_ATTACHMENT_OPTIMAL, .TRANSFER_SRC_OPTIMAL)
 
     transition_image(cmd, self.swapchain_images[swapchain_image_index], .UNDEFINED, .TRANSFER_DST_OPTIMAL)
 

@@ -1,0 +1,558 @@
+// raddbg 0.9.30 user file
+
+window:
+{
+  size: 1280.000000 720.000000
+  pos: 32 32
+  monitor
+  panels:
+  {
+    0.645720:
+    {
+      selected
+      text:
+      {
+        expression: "file:\"/home/anthony/Code/Astro2/src/memory_manager.odin\".data"
+        project: ""
+        query: input: ""
+        cursor: 0x3af0
+        mark: 0x3af0
+      }
+      text:
+      {
+        expression: "file:\"/home/anthony/Code/Astro2/src/input.odin\".data"
+        project: ""
+        query: input: ""
+        cursor: 0x3c3
+        mark: 0x3c3
+      }
+      text:
+      {
+        selected
+        expression: "file:\"/home/anthony/Code/Astro2/src/shape_generator.odin\".data"
+        project: ""
+        query: input: ""
+        cursor: 0x4af
+        mark: 0x4af
+      }
+      text:
+      {
+        expression: "file:\"/home/anthony/Code/Astro2/game/src/ocean.odin\".data"
+        project: ""
+        query: input: ""
+        cursor: 0x2fc3
+        mark: 0x2fc3
+      }
+    }
+    0.354280:
+    {
+      0.591442:
+      {
+        watch:
+        {
+          selected
+          expression: ""
+          watch_expression:
+          {
+            project: ""
+            expression: 140725447776224
+          }
+          watch_expression:
+          {
+            project: ""
+            expression: GLOBALS
+          }
+        }
+        watch: expression: "query:breakpoints"
+        watch: expression: "query:thread_locals"
+        watch: expression: "query:locals"
+      }
+      0.408558:
+      {
+        watch: expression: "query:call_stack"
+        watch: expression: "query:threads"
+        watch: expression: "query:debug_infos"
+        watch: selected expression: "query:breakpoints"
+      }
+    }
+  }
+  split_x
+  maximized
+}
+keybindings:
+{
+  { kill_all f5 shift }
+  { step_into_inst f11 alt }
+  { step_over_inst f10 alt }
+  { step_out f11 shift }
+  { halt x ctrl shift }
+  { halt pause }
+  { run f5 }
+  { restart f5 ctrl shift }
+  { step_into f11 }
+  { step_over f10 }
+  { run_to_line f10 ctrl }
+  { set_next_statement f10 ctrl shift }
+  { inc_window_font_size equal alt }
+  { dec_window_font_size minus alt }
+  { toggle_fullscreen return ctrl }
+  { new_panel_right p ctrl }
+  { new_panel_down minus ctrl }
+  { rotate_panel_columns 2 ctrl }
+  { next_panel comma ctrl }
+  { prev_panel comma ctrl shift }
+  { focus_panel_right right ctrl alt }
+  { focus_panel_left left ctrl alt }
+  { focus_panel_up up ctrl alt }
+  { focus_panel_down down ctrl alt }
+  { undo z ctrl }
+  { redo y ctrl }
+  { go_back left alt }
+  { go_forward right alt }
+  { close_panel p ctrl shift alt }
+  { next_tab page_down ctrl }
+  { prev_tab page_up ctrl }
+  { next_tab tab ctrl }
+  { prev_tab tab ctrl shift }
+  { move_tab_right page_down ctrl shift }
+  { move_tab_left page_up ctrl shift }
+  { close_tab w ctrl }
+  { tab_bar_top up ctrl shift alt }
+  { tab_bar_bottom down ctrl shift alt }
+  { open_tab t ctrl }
+  { tab_settings t ctrl alt }
+  { open o ctrl }
+  { open_source_file_from_debug_info i ctrl }
+  { switch_to_partner_file o alt }
+  { new_project n ctrl shift }
+  { open_project o ctrl shift }
+  { save_project s ctrl shift }
+  { edit f2 }
+  { accept return }
+  { accept space }
+  { cancel esc }
+  { focus_menu d alt }
+  { toggle_lock l ctrl }
+  { move_left left }
+  { move_right right }
+  { move_up up }
+  { move_down down }
+  { move_left_select left shift }
+  { move_right_select right shift }
+  { move_up_select up shift }
+  { move_down_select down shift }
+  { move_left_chunk left ctrl }
+  { move_right_chunk right ctrl }
+  { move_up_chunk up ctrl }
+  { move_down_chunk down ctrl }
+  { move_up_page page_up }
+  { move_down_page page_down }
+  { move_up_whole home ctrl }
+  { move_down_whole end ctrl }
+  { move_left_chunk_select left ctrl shift }
+  { move_right_chunk_select right ctrl shift }
+  { move_up_chunk_select up ctrl shift }
+  { move_down_chunk_select down ctrl shift }
+  { move_up_page_select page_up shift }
+  { move_down_page_select page_down shift }
+  { move_up_whole_select home ctrl shift }
+  { move_down_whole_select end ctrl shift }
+  { move_up_reorder up alt }
+  { move_down_reorder down alt }
+  { move_home home }
+  { move_end end }
+  { move_home_select home shift }
+  { move_end_select end shift }
+  { select_all a ctrl }
+  { delete_single delete }
+  { delete_chunk delete ctrl }
+  { backspace_single backspace }
+  { backspace_chunk backspace ctrl }
+  { copy c ctrl }
+  { copy insert ctrl }
+  { cut x ctrl }
+  { paste v ctrl }
+  { paste insert shift }
+  { insert_text null }
+  { move_next tab }
+  { move_prev tab shift }
+  { goto_line g ctrl }
+  { goto_address g alt }
+  { search f ctrl }
+  { search slash }
+  { search_backwards r ctrl }
+  { search_backwards slash ctrl }
+  { find_next f3 }
+  { find_prev f3 ctrl }
+  { find_selected_thread f4 }
+  { goto_name j ctrl }
+  { goto_name_at_cursor f12 }
+  { toggle_watch_expr_at_cursor w alt }
+  { toggle_watch_expr_at_mouse d ctrl }
+  { toggle_watch_pin f9 ctrl }
+  { toggle_breakpoint f9 }
+  { add_address_breakpoint f9 shift }
+  { add_function_breakpoint f9 ctrl shift }
+  { attach f6 shift }
+  { open_palette f1 }
+  { open_palette p ctrl shift }
+  { log_marker m ctrl shift alt }
+  { toggle_dev_menu d ctrl shift alt }
+}
+current_path: "/home/anthony/Code/Astro2"
+breakpoint:
+{
+  project: ""
+  source_location: "game/src/ocean.odin:475:1"
+  hit_count: 0
+  enabled: 1
+}
+breakpoint:
+{
+  project: ""
+  source_location: "src/init.odin:83:1"
+  hit_count: 0
+  enabled: 0
+}
+breakpoint:
+{
+  project: ""
+  source_location: "src/shape_generator.odin:37:44"
+  hit_count: 2
+}
+debug_info:
+{
+  path: "/home/anthony/Code/Astro2/Astro.bin"
+  timestamp: 66233183751477
+  project: ""
+}
+debug_info:
+{
+  path: "/lib/x86_64-linux-gnu/libstdc++.so.6"
+  timestamp: 66201397826000
+  project: ""
+}
+debug_info:
+{
+  path: "/usr/local/src/vulkan/1.4.357.1/x86_64/lib/libslang-compiler.so.0.2026.13.1"
+  timestamp: 66222139854000
+  project: ""
+}
+debug_info:
+{
+  path: "/lib/x86_64-linux-gnu/libm.so.6"
+  timestamp: 66230193584000
+  project: ""
+}
+debug_info:
+{
+  path: "/lib/x86_64-linux-gnu/libc.so.6"
+  timestamp: 66230193584000
+  project: ""
+}
+debug_info:
+{
+  path: "/lib64/ld-linux-x86-64.so.2"
+  timestamp: 66230193584000
+  project: ""
+}
+debug_info:
+{
+  path: "/lib/x86_64-linux-gnu/libgcc_s.so.1"
+  timestamp: 66201397826000
+  project: ""
+}
+debug_info:
+{
+  path: "/lib/x86_64-linux-gnu/libX11.so.6"
+  timestamp: 66227711792000
+  project: ""
+}
+debug_info:
+{
+  path: "/lib/x86_64-linux-gnu/libxcb.so.1"
+  timestamp: 66146910463000
+  project: ""
+}
+debug_info:
+{
+  path: "/lib/x86_64-linux-gnu/libXau.so.6"
+  timestamp: 66146038640000
+  project: ""
+}
+debug_info:
+{
+  path: "/lib/x86_64-linux-gnu/libXdmcp.so.6"
+  timestamp: 66146038667000
+  project: ""
+}
+debug_info:
+{
+  path: "/lib/x86_64-linux-gnu/libbsd.so.0"
+  timestamp: 66161837130000
+  project: ""
+}
+debug_info:
+{
+  path: "/lib/x86_64-linux-gnu/libmd.so.0"
+  timestamp: 66161837130000
+  project: ""
+}
+debug_info:
+{
+  path: "/lib/x86_64-linux-gnu/libXxf86vm.so.1"
+  timestamp: 66146038734000
+  project: ""
+}
+debug_info:
+{
+  path: "/lib/x86_64-linux-gnu/libXext.so.6"
+  timestamp: 66146038669000
+  project: ""
+}
+debug_info:
+{
+  path: "/lib/x86_64-linux-gnu/libXi.so.6"
+  timestamp: 66146038682000
+  project: ""
+}
+debug_info:
+{
+  path: "/lib/x86_64-linux-gnu/libXrandr.so.2"
+  timestamp: 66146038699000
+  project: ""
+}
+debug_info:
+{
+  path: "/lib/x86_64-linux-gnu/libXrender.so.1"
+  timestamp: 66146038702000
+  project: ""
+}
+debug_info:
+{
+  path: "/lib/x86_64-linux-gnu/libXcursor.so.1"
+  timestamp: 66146038655000
+  project: ""
+}
+debug_info:
+{
+  path: "/lib/x86_64-linux-gnu/libXfixes.so.3"
+  timestamp: 66146038673000
+  project: ""
+}
+debug_info:
+{
+  path: "/lib/x86_64-linux-gnu/libXinerama.so.1"
+  timestamp: 66146038685000
+  project: ""
+}
+debug_info:
+{
+  path: "/lib/x86_64-linux-gnu/libX11-xcb.so.1"
+  timestamp: 66227711792000
+  project: ""
+}
+debug_info:
+{
+  path: "/lib/x86_64-linux-gnu/libvulkan.so.1"
+  timestamp: 66146039410000
+  project: ""
+}
+debug_info:
+{
+  path: "/lib/x86_64-linux-gnu/libvulkan_virtio.so"
+  timestamp: 66229325047000
+  project: ""
+}
+debug_info:
+{
+  path: "/lib/x86_64-linux-gnu/libz.so.1"
+  timestamp: 66228889273000
+  project: ""
+}
+debug_info:
+{
+  path: "/lib/x86_64-linux-gnu/libzstd.so.1"
+  timestamp: 66156968875000
+  project: ""
+}
+debug_info:
+{
+  path: "/lib/x86_64-linux-gnu/libdrm.so.2"
+  timestamp: 66215086723000
+  project: ""
+}
+debug_info:
+{
+  path: "/lib/x86_64-linux-gnu/libxcb-dri3.so.0"
+  timestamp: 66146910463000
+  project: ""
+}
+debug_info:
+{
+  path: "/lib/x86_64-linux-gnu/libxcb-present.so.0"
+  timestamp: 66146910463000
+  project: ""
+}
+debug_info:
+{
+  path: "/lib/x86_64-linux-gnu/libxcb-xfixes.so.0"
+  timestamp: 66146910463000
+  project: ""
+}
+debug_info:
+{
+  path: "/lib/x86_64-linux-gnu/libxcb-sync.so.1"
+  timestamp: 66146910463000
+  project: ""
+}
+debug_info:
+{
+  path: "/lib/x86_64-linux-gnu/libxcb-randr.so.0"
+  timestamp: 66146910463000
+  project: ""
+}
+debug_info:
+{
+  path: "/lib/x86_64-linux-gnu/libxcb-shm.so.0"
+  timestamp: 66146910463000
+  project: ""
+}
+debug_info:
+{
+  path: "/lib/x86_64-linux-gnu/libxshmfence.so.1"
+  timestamp: 66146038710000
+  project: ""
+}
+debug_info:
+{
+  path: "/lib/x86_64-linux-gnu/libwayland-client.so.0"
+  timestamp: 66146039417000
+  project: ""
+}
+debug_info:
+{
+  path: "/lib/x86_64-linux-gnu/libexpat.so.1"
+  timestamp: 66226163148000
+  project: ""
+}
+debug_info:
+{
+  path: "/lib/x86_64-linux-gnu/libffi.so.8"
+  timestamp: 66146038300000
+  project: ""
+}
+debug_info:
+{
+  path: "/lib/x86_64-linux-gnu/libvulkan_lvp.so"
+  timestamp: 66229325047000
+  project: ""
+}
+debug_info:
+{
+  path: "/lib/x86_64-linux-gnu/libLLVM.so.20.1"
+  timestamp: 66212537582000
+  project: ""
+}
+debug_info:
+{
+  path: "/lib/x86_64-linux-gnu/libedit.so.2"
+  timestamp: 66146038254000
+  project: ""
+}
+debug_info:
+{
+  path: "/lib/x86_64-linux-gnu/libxml2.so.2"
+  timestamp: 66227556097000
+  project: ""
+}
+debug_info:
+{
+  path: "/lib/x86_64-linux-gnu/libtinfo.so.6"
+  timestamp: 66224287422000
+  project: ""
+}
+debug_info:
+{
+  path: "/lib/x86_64-linux-gnu/libicuuc.so.74"
+  timestamp: 66156968873000
+  project: ""
+}
+debug_info:
+{
+  path: "/lib/x86_64-linux-gnu/liblzma.so.5"
+  timestamp: 66227816765000
+  project: ""
+}
+debug_info:
+{
+  path: "/lib/x86_64-linux-gnu/libicudata.so.74"
+  timestamp: 66156968873000
+  project: ""
+}
+debug_info:
+{
+  path: "/lib/x86_64-linux-gnu/libvulkan_intel.so"
+  timestamp: 66229325047000
+  project: ""
+}
+debug_info:
+{
+  path: "/lib/x86_64-linux-gnu/libvulkan_asahi.so"
+  timestamp: 66229325047000
+  project: ""
+}
+debug_info:
+{
+  path: "/lib/x86_64-linux-gnu/libvulkan_radeon.so"
+  timestamp: 66229325047000
+  project: ""
+}
+debug_info:
+{
+  path: "/lib/x86_64-linux-gnu/libelf.so.1"
+  timestamp: 66176782321000
+  project: ""
+}
+debug_info:
+{
+  path: "/lib/x86_64-linux-gnu/libdrm_amdgpu.so.1"
+  timestamp: 66215086723000
+  project: ""
+}
+debug_info:
+{
+  path: "/lib/x86_64-linux-gnu/libvulkan_gfxstream.so"
+  timestamp: 66229325047000
+  project: ""
+}
+debug_info:
+{
+  path: "/lib/x86_64-linux-gnu/libvulkan_nouveau.so"
+  timestamp: 66229325047000
+  project: ""
+}
+debug_info:
+{
+  path: "/lib/x86_64-linux-gnu/libvulkan_intel_hasvk.so"
+  timestamp: 66229325047000
+  project: ""
+}
+debug_info:
+{
+  path: "/lib/x86_64-linux-gnu/libVkLayer_khronos_validation.so"
+  timestamp: 66139807914000
+  project: ""
+}
+debug_info:
+{
+  path: "/lib/x86_64-linux-gnu/libVkLayer_MESA_device_select.so"
+  timestamp: 66229325047000
+  project: ""
+}
+debug_info:
+{
+  path: "/home/anthony/Code/Astro2/game/tmp/0.so"
+  timestamp: 66233183967891
+  project: ""
+}

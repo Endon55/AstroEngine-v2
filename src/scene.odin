@@ -56,6 +56,7 @@ Scene :: struct {
     draw_func_scene: SCENE_DRAW_FUNC,
     deinit_func_scene: SCENE_INIT_FUNC,
     scene_data_ptr: rawptr,
+    scene_gpu_data: ^GPU_Scene_Data,
     wireframe_mode: bool,
 }
 

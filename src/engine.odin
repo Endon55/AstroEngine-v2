@@ -97,8 +97,6 @@ Engine::struct {
     main_draw_context: Draw_Context,
     name_for_node: map[string]u32,
     scene: Scene,
-    scene_data: GPU_Scene_Data,
-
 }
 
 Engine_Globals :: struct {
@@ -184,17 +182,19 @@ engine_update_scene :: proc(self: ^Engine) {
     }
     aspect := f32(self.window_extent.width) / f32(self.window_extent.height)
 
-    // self.scene_data.view = la.matrix4_translate_f32({0, 0, -5})
-    camera_update_transform(&self.scene.camera)
-    self.scene_data.view = self.scene.camera.view
-    self.scene_data.proj = matrix4_perspective_reverse_z_f32(
-        f32(self.scene.camera.v_fov),
-        aspect,
-        0.1,
-        true,
-    )
-    self.scene_data.viewproj = la.matrix_mul(self.scene_data.proj, self.scene_data.view)
-    self.scene_data.camera_position = self.scene.camera.position
+    if self.scene.scene_gpu_data != nil {
+        // log.infof("Updating Camera")
+        camera_update_transform(&self.scene.camera)
+        self.scene.scene_gpu_data.view = self.scene.camera.view
+        self.scene.scene_gpu_data.proj = matrix4_perspective_reverse_z_f32(
+            f32(self.scene.camera.v_fov),
+            aspect,
+            0.1,
+            true,
+        )
+        self.scene.scene_gpu_data.viewproj = la.matrix_mul(self.scene.scene_gpu_data.proj, self.scene.scene_gpu_data.view)
+        self.scene.scene_gpu_data.camera_position = self.scene.camera.position
+    }
 }
 
 @(require_results)
@@ -219,6 +219,7 @@ engine_run :: proc(self: ^Engine) -> (ok: bool) {
         shader_manager_update(&self.shader_manager, self)
         game_manager_update(&self.game_manager, self)
         game_manager_game_update(&self.game_manager, &self.scene, self, f32(t.delta_time))
+        engine_update_scene(self)
         memory_manager_advance_frame(&self.memory_manager)
         engine_draw(self) or_return
 

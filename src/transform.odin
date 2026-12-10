@@ -9,26 +9,39 @@ Transform :: struct {
     scale: la.Vector3f32,
     position: la.Vector3f32,
     rotation: la.Quaternionf32,
+    origin_offset: la.Vector3f32,
 }
 
 
 transform_init :: proc(self:^ Transform) {
     self.scale = 1 
     self.position = 0 
+    self.origin_offset = 0
+    transform_set_rotation_degrees(self, {0,0,0})
     
 }
+transform_get_matrix :: proc {
+    transform_get_matrix_ts,
+    transform_get_matrix_raw
+}
+transform_get_matrix_ts :: #force_inline proc(self: ^Transform) -> (m: la.Matrix4f32,) {
+   return transform_get_matrix_raw(self.position, self.rotation, self.scale, self.origin_offset) 
+}
 
-transform_get_matrix :: proc(self: ^Transform) -> (m: la.Matrix4f32,) {
-    self.rotation = la.quaternion_normalize(self.rotation)
-    //Do some check to see if the position/rotation has changed before recalculating. 
-    // rotation := la.matrix4_from_quaternion(self.rotation)
-    // scale := la.matrix4_scale(self.scale)
-    // translate := la.matrix4_translate_f32(self.position)
-    // m = la.matrix_mul(rotation, scale)
-    // m = la.matrix_mul(translate, m)
-    // return m
-    return la.matrix4_from_trs(self.position, self.rotation, self.scale)
+transform_get_matrix_raw :: #force_inline proc(position: la.Vector3f32, rotation: la.Quaternionf32, scale: la.Vector3f32, origin_offset: la.Vector3f32 = {0,0,0}) -> (m: la.Matrix4f32) {
 
+    rotation_n: = la.quaternion_normalize(rotation)
+    
+	translation_m := la.matrix4_translate(position)
+	rotation_m := la.matrix4_from_quaternion(rotation_n)
+	scale_m := la.matrix4_scale(scale)
+    m = la.matrix_mul(rotation_m, scale_m)
+    if origin_offset != {} {
+        m = la.matrix_mul(m, la.matrix4_translate(-origin_offset))   
+    } 
+
+	m = la.matrix_mul(translation_m, m)
+    return m
 }
 
 transform_add_position :: proc(self: ^Transform, pos: la.Vector3f32) {
@@ -37,6 +50,10 @@ transform_add_position :: proc(self: ^Transform, pos: la.Vector3f32) {
 
 transform_set_position :: proc(self: ^Transform, pos: la.Vector3f32) {
     self.position = pos 
+}
+
+transform_set_origin_offset :: proc(self: ^Transform, origin: la.Vector3f32) {
+    self.origin_offset = origin 
 }
 
 transform_set_rotation_degrees :: proc(self:^ Transform, rot: la.Vector3f32) {
