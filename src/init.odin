@@ -92,6 +92,9 @@ engine_init :: proc(self: ^Engine) -> (ok: bool) {
     GLOBALS.window_extent = &self.window_extent
     GLOBALS.window = self.window 
 
+    audit_init(&self.auditor)
+    GLOBALS.auditor = &self.auditor
+
 
     log.debugf("Initializing Vulkan")
     engine_init_vulkan(self) or_return
@@ -692,4 +695,5 @@ engine_cleanup :: proc(self: ^Engine) {
     destroy_instance(&self.vk_context)
 
     destroy_window(self.window)
+    audit_free(&self.auditor)
 }

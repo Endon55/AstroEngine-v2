@@ -3,7 +3,7 @@
 window:
 {
   size: 1280.000000 720.000000
-  pos: 32 32
+  pos: 72 72
   monitor
   panels:
   {
@@ -28,20 +28,29 @@ window:
       }
       text:
       {
-        selected
         expression: "file:\"/home/anthony/Code/Astro2/src/shape_generator.odin\".data"
         project: ""
         query: input: ""
-        cursor: 0x4af
-        mark: 0x4af
+        cursor: 0x69c
+        mark: 0x69c
       }
       text:
       {
+        selected
         expression: "file:\"/home/anthony/Code/Astro2/game/src/ocean.odin\".data"
         project: ""
         query: input: ""
-        cursor: 0x2fc3
-        mark: 0x2fc3
+        cursor: 0x48f9
+        mark: 0x48f9
+      }
+      text:
+      {
+        expression: "file:\"/home/anthony/Code/Astro2/src/audit.odin\".data"
+        auto: 1
+        project: ""
+        query: input: ""
+        cursor: 0x360
+        mark: 0x360
       }
     }
     0.354280:
@@ -204,7 +213,7 @@ breakpoint:
 {
   project: ""
   source_location: "game/src/ocean.odin:475:1"
-  hit_count: 0
+  hit_count: 1
   enabled: 1
 }
 breakpoint:
@@ -214,16 +223,10 @@ breakpoint:
   hit_count: 0
   enabled: 0
 }
-breakpoint:
-{
-  project: ""
-  source_location: "src/shape_generator.odin:37:44"
-  hit_count: 2
-}
 debug_info:
 {
   path: "/home/anthony/Code/Astro2/Astro.bin"
-  timestamp: 66233183751477
+  timestamp: 66233438478107
   project: ""
 }
 debug_info:
@@ -553,6 +556,6 @@ debug_info:
 debug_info:
 {
   path: "/home/anthony/Code/Astro2/game/tmp/0.so"
-  timestamp: 66233183967891
+  timestamp: 66233439113327
   project: ""
 }

@@ -50,9 +50,10 @@ load_gltf_meshes :: proc(engine: ^Engine, file_path: string, meshes: ^Mesh_Asset
 
     buffer_result := cgltf.load_buffers(options, data, c_file_path)
     if buffer_result != .success {
-        log.errorf("Failed to laod GLTF buffers: %v\n", buffer_result)
+        log.errorf("Failed to load GLTF buffers: %v\n", buffer_result)
         return
     }
+
     indices_temp:[dynamic]u32; indices_temp.allocator = ta
     vertices_temp:[dynamic]Vertex; vertices_temp.allocator = ta
 

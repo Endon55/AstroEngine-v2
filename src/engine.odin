@@ -31,6 +31,7 @@ GLOBALS : ^Engine_Globals
 Engine::struct {
     allocator: runtime.Allocator,
     logger: runtime.Logger,
+    auditor: Audit_Context,
 
     window: glfw.WindowHandle,
     window_extent: vk.Extent2D,
@@ -123,6 +124,7 @@ Engine_Globals :: struct {
 
     window: glfw.WindowHandle,
     window_extent: ^vk.Extent2D,
+    auditor: ^Audit_Context,
 
     scene: ^Scene,
 }
@@ -215,13 +217,27 @@ engine_run :: proc(self: ^Engine) -> (ok: bool) {
         }
 
         timer_tick(&t)
+        audit("UI")
         engine_ui_definition(self)
+        audit()
+
         shader_manager_update(&self.shader_manager, self)
         game_manager_update(&self.game_manager, self)
+
+        audit("Game Update")
         game_manager_game_update(&self.game_manager, &self.scene, self, f32(t.delta_time))
+        audit()
+
+        audit("Scene Update")
         engine_update_scene(self)
+        audit()
+
+        
         memory_manager_advance_frame(&self.memory_manager)
+
+        audit("Engine Draw") 
         engine_draw(self) or_return
+        audit()
 
         when ODIN_DEBUG {
 
@@ -229,6 +245,9 @@ engine_run :: proc(self: ^Engine) -> (ok: bool) {
                 window_update_title_with_fps(self.window, TITLE, timer_get_fps(t))
             }
         }
+        audit("Temp Free")
+        // free_all(context.temp_allocator)
+        audit()
     }
 
     log.info("Exiting...")
