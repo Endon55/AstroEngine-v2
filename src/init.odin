@@ -324,6 +324,7 @@ engine_init_swapchain :: proc(self: ^Engine) -> (ok: bool){
         .TRANSFER_SRC,
         .TRANSFER_DST,
         .STORAGE,
+        .SAMPLED,
         .COLOR_ATTACHMENT,
     }
 

@@ -404,7 +404,7 @@ compile_library :: proc(self: ^Project) -> (ok: bool) {
 @(private="file")
 cache_library_save_times :: proc(self:^Project) ->(ok:bool,) {
     for key in self.src_time_modification_cache {
-        delete(key)
+        delete(key, runtime.heap_allocator())
     }
     clear(&self.src_time_modification_cache)
     cache_library_save_times_recursive(self, self.src_dir) or_return
@@ -414,20 +414,22 @@ cache_library_save_times :: proc(self:^Project) ->(ok:bool,) {
 
 @(private="file")
 cache_library_save_times_recursive :: proc(self:^Project, dir:string) ->(ok:bool,) {
-  
-    file_infos := load_directory_contents_from_disc(dir) or_return
+ 
+    file_infos :[]os.File_Info
+    file_infos, ok = load_directory_contents_from_disc(dir)
+    
     for file_info in file_infos {
        
         if file_info.type == .Directory {
-            cache_library_save_times_recursive(self, file_info.fullpath,) or_return
+            ok = cache_library_save_times_recursive(self, file_info.fullpath,)
         }
         else if strings.ends_with(file_info.name, ".odin") {
             // The map keeps the key string, so it needs its own copy.
             self.src_time_modification_cache[strings.clone(file_info.fullpath)] = file_info.modification_time
         }
-        delete(file_info.fullpath) 
+        defer delete(file_info.fullpath) 
     }
-    delete(file_infos)
+    defer delete(file_infos)
     return true
 }
 
@@ -435,6 +437,11 @@ game_manager_deinit :: proc(self: ^Game_Manager, engine: ^Engine) -> (ok:bool,) 
     if okk := chan.try_send(self.compiler_args.thread_status_pipe, Thread_Status.Stop); !okk {
         log.errorf("Failed to get thread under control, all is lost")
     } 
+    thread.join(self.compiler_thread)
+    thread.destroy(self.compiler_thread)
+    chan.destroy(self.compiler_args.thread_status_pipe)
+    chan.destroy(self.compiler_args.build_status_pipe)
+
     game_manager_game_deinit(self, &engine.scene, engine)
     delete(self.calling_dir)
     delete(self.project.directory)
@@ -444,15 +451,13 @@ game_manager_deinit :: proc(self: ^Game_Manager, engine: ^Engine) -> (ok:bool,) 
     delete(self.project.tmp_dir)
     delete(self.library.library_path)
     delete(self.library.loaded_library_path)
-    // for key in self.project.src_time_modification_cache {
-    //     delete(key)
-    // }
+    for key, value in self.project.src_time_modification_cache {
+        delete(key, runtime.heap_allocator())
+    }
 
     delete(self.project.src_time_modification_cache)
  
     when ODIN_DEBUG {
-
-
         logger := context.logger
         context.logger = self.game_logger
         if len(self.game_allocator_track.allocation_map) > 0 {
@@ -472,10 +477,6 @@ game_manager_deinit :: proc(self: ^Game_Manager, engine: ^Engine) -> (ok:bool,) 
     mem.tracking_allocator_destroy(&self.game_allocator_track)
     }
 
-    thread.join(self.compiler_thread)
-    thread.destroy(self.compiler_thread)
-    chan.destroy(self.compiler_args.thread_status_pipe)
-    chan.destroy(self.compiler_args.build_status_pipe)
     return true
 }
 

@@ -9,5 +9,6 @@ perf.data
 *.bin
 *.so
 *.rdi
+/rdb_profile
 
 

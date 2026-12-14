@@ -246,7 +246,7 @@ engine_run :: proc(self: ^Engine) -> (ok: bool) {
             }
         }
         audit("Temp Free")
-        // free_all(context.temp_allocator)
+        free_all(context.temp_allocator)
         audit()
     }
 

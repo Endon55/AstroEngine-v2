@@ -534,7 +534,6 @@ add_heap:: proc(self:^Memory_Manager, type: vk.DescriptorType, heap_size: u32,) 
     append(&self.universal_heap.heaps, Heap{})
     index := len(self.universal_heap.heaps) - 1
     heap := &self.universal_heap.heaps[index]
-    log.infof("Heap: %v", index)
 
     heap.max_size = heap_size
     heap.type = type

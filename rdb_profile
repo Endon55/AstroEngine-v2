@@ -3,7 +3,7 @@
 window:
 {
   size: 1280.000000 720.000000
-  pos: 72 72
+  pos: 112 112
   monitor
   panels:
   {
@@ -28,20 +28,20 @@ window:
       }
       text:
       {
+        selected
         expression: "file:\"/home/anthony/Code/Astro2/src/shape_generator.odin\".data"
         project: ""
         query: input: ""
-        cursor: 0x69c
-        mark: 0x69c
+        cursor: 0x41b
+        mark: 0x41b
       }
       text:
       {
-        selected
         expression: "file:\"/home/anthony/Code/Astro2/game/src/ocean.odin\".data"
         project: ""
         query: input: ""
-        cursor: 0x48f9
-        mark: 0x48f9
+        cursor: 0x4768
+        mark: 0x4768
       }
       text:
       {
@@ -80,8 +80,8 @@ window:
       {
         watch: expression: "query:call_stack"
         watch: expression: "query:threads"
-        watch: expression: "query:debug_infos"
-        watch: selected expression: "query:breakpoints"
+        watch: selected expression: "query:debug_infos"
+        watch: expression: "query:breakpoints"
       }
     }
   }
@@ -209,24 +209,10 @@ keybindings:
   { toggle_dev_menu d ctrl shift alt }
 }
 current_path: "/home/anthony/Code/Astro2"
-breakpoint:
-{
-  project: ""
-  source_location: "game/src/ocean.odin:475:1"
-  hit_count: 1
-  enabled: 1
-}
-breakpoint:
-{
-  project: ""
-  source_location: "src/init.odin:83:1"
-  hit_count: 0
-  enabled: 0
-}
 debug_info:
 {
   path: "/home/anthony/Code/Astro2/Astro.bin"
-  timestamp: 66233438478107
+  timestamp: 66233442369401
   project: ""
 }
 debug_info:
@@ -551,11 +537,5 @@ debug_info:
 {
   path: "/lib/x86_64-linux-gnu/libVkLayer_MESA_device_select.so"
   timestamp: 66229325047000
-  project: ""
-}
-debug_info:
-{
-  path: "/home/anthony/Code/Astro2/game/tmp/0.so"
-  timestamp: 66233439113327
   project: ""
 }
