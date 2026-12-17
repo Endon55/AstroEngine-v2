@@ -143,7 +143,7 @@ memory_manager_init :: proc(self:^ Memory_Manager, engine: ^Engine)->(ok:bool) {
         vulkanApiVersion = vk.API_VERSION_1_4,
     }
 
-    vk_check(vma.CreateAllocator(vma_create_info, &self.vma_allocator), "Failed to create VMA Allocator") or_return
+    check(vma.CreateAllocator(vma_create_info, &self.vma_allocator), "Failed to create VMA Allocator") or_return
 
     deletion_queue_push(&engine.main_deletion_queue, self.vma_allocator)
     self.universal_heap.heaps = make([dynamic]Heap) 
@@ -193,7 +193,7 @@ init_universal_set :: proc(self:^ Memory_Manager, engine:^Engine) ->(ok:bool,) {
         pBindings = raw_data(bindings),
     }
     universal.pipeline.set_layouts = make([]Set_Layout, 1)
-    vk_check(vk.CreateDescriptorSetLayout(
+    check(vk.CreateDescriptorSetLayout(
             self.vk_device,
             &layout_info,   
             nil,
@@ -230,7 +230,7 @@ init_universal_set :: proc(self:^ Memory_Manager, engine:^Engine) ->(ok:bool,) {
         pPushConstantRanges =  &push_constants_range,
     }
 
-    vk_check(vk.CreatePipelineLayout(self.vk_device, &pipeline_layout_info, nil, &universal.pipeline.vk_layout), "Failed to create Master Pipeline Layout") or_return
+    check(vk.CreatePipelineLayout(self.vk_device, &pipeline_layout_info, nil, &universal.pipeline.vk_layout), "Failed to create Master Pipeline Layout") or_return
     deletion_queue_push(&engine.main_deletion_queue, universal.pipeline.vk_layout)
 
     usage:vk.BufferUsageFlags = {.RESOURCE_DESCRIPTOR_BUFFER_EXT, .SHADER_DEVICE_ADDRESS, .SAMPLER_DESCRIPTOR_BUFFER_EXT}
@@ -245,7 +245,7 @@ init_universal_set :: proc(self:^ Memory_Manager, engine:^Engine) ->(ok:bool,) {
         flags = {.HOST_ACCESS_SEQUENTIAL_WRITE, .MAPPED},
     }
     buffer:= &universal.set_buffer
-    vk_check(vma.CreateBuffer(self.vma_allocator, buffer_info, alloc_info, &buffer.buffer, &buffer.allocation, &buffer.info), "Failed to create VMA Texture heap buffer") or_return
+    check(vma.CreateBuffer(self.vma_allocator, buffer_info, alloc_info, &buffer.buffer, &buffer.allocation, &buffer.info), "Failed to create VMA Texture heap buffer") or_return
 
     buffer.usage = usage 
     device_address_info := vk.BufferDeviceAddressInfo {
@@ -295,7 +295,7 @@ init_uniform_buffers:: proc(self:^Memory_Manager, engine: ^Engine) ->(ok:bool,) 
         flags = {.HOST_ACCESS_SEQUENTIAL_WRITE, .MAPPED},
     }
 
-    vk_check(vma.CreateBuffer(self.vma_allocator, buffer_info, alloc_info, &buffer.buffer, &buffer.allocation, &buffer.info), "Failed to create VMA Ring Buffer") or_return
+    check(vma.CreateBuffer(self.vma_allocator, buffer_info, alloc_info, &buffer.buffer, &buffer.allocation, &buffer.info), "Failed to create VMA Ring Buffer") or_return
 
     buffer.cpu_write_ptr = buffer.info.pMappedData
 
@@ -344,7 +344,7 @@ init_descriptor_arena :: proc(self:^Memory_Manager, engine:^Engine) ->(ok:bool,)
             .MAPPED,
         }
     }
-    vk_check(vma.CreateBuffer(self.vma_allocator, buffer_info, alloc_info, &buffer.buffer, &buffer.allocation, &buffer.info), "Failed to create the general Descriptor Arena buffer") or_return
+    check(vma.CreateBuffer(self.vma_allocator, buffer_info, alloc_info, &buffer.buffer, &buffer.allocation, &buffer.info), "Failed to create the general Descriptor Arena buffer") or_return
 
     address_info := vk.BufferDeviceAddressInfo {
         sType = .BUFFER_DEVICE_ADDRESS_INFO,

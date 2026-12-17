@@ -2,8 +2,7 @@ package astro
 
 import "core:log"
 import "base:runtime"
-import "core:mem"
-import "core:fmt"
+
 
 import "vendor:glfw"
 import vk "vendor:vulkan"
@@ -14,148 +13,8 @@ import im_vk "libs:imgui/backends/vulkan"
 
 import vma "libs:vma"
 
-
-engine_start :: proc() ->(ok:bool) {
-
-    assert(DATA_FRAMES_BUFFERED > SWAPCHAIN_FRAMES_BUFFERED, "SWAPCHAIN and DATA frame count are incompatible")
-
-    GLOBALS = new(Engine_Globals)
-    defer {
-        free(GLOBALS)
-        fmt.println("Globals Freed")
-    }
-    GLOBALS.DEFAULT_ALLOCATOR = context.allocator
-
-    when ODIN_DEBUG {
-        context.logger = log.create_console_logger(opt = {.Level, .Terminal_Color}, ident = "ENGINE")
-        defer log.destroy_console_logger(context.logger)
-        track: mem.Tracking_Allocator
-        mem.tracking_allocator_init(&track, context.allocator)
-        context.allocator = mem.tracking_allocator(&track)
-        defer {
-            if len(track.allocation_map) > 0 {
-                log.errorf("=== %v allocations not freed ===", len(track.allocation_map))
-                for _, entry in track.allocation_map {
-                    log.debugf("%v bytes @ %v", entry.size, entry.location)
-                }
-            }
-            if len(track.bad_free_array) > 0 {
-                log.errorf("=== %v incorrect frees ===", len(track.bad_free_array))
-                for entry in track.bad_free_array {
-                    log.debugf("%p @ %v", entry.memory, entry.location)
-                }
-            }
-            mem.tracking_allocator_destroy(&track)
-        }
-    }
-
-    engine := new(Engine)
-    engine.logger = context.logger
-    engine.allocator = context.allocator
-    GLOBALS.ENGINE_ALLOCATOR = context.allocator
-    ensure(engine != nil, "Failed to allocate 'Engine' object")
-    defer free(engine)
-
-    engine_init(engine) or_return
-    defer engine_cleanup(engine)
-
-    engine_run(engine) or_return
-
-    return true
-}
-
-@(require_results)
-engine_init :: proc(self: ^Engine) -> (ok: bool) {
-
-    ensure(self != nil, "Invalid 'Engine' object")
-    g_logger = context.logger
-
-    self.window_extent = DEFAULT_WINDOW_EXTENT
-    self.render_scale = 1.0
-
-    self.window = create_window(
-        TITLE,
-        self.window_extent.width,
-        self.window_extent.height,
-    ) or_return
-    defer if !ok {
-        destroy_window(self.window)
-    }
-
-
-    glfw.SetWindowUserPointer(self.window, self)
-
-    glfw.SetFramebufferSizeCallback(self.window, callback_framebuffer_size)
-    glfw.SetWindowIconifyCallback(self.window, callback_window_minimize)
-
-
-    GLOBALS.window_extent = &self.window_extent
-    GLOBALS.window = self.window 
-
-    audit_init(&self.auditor)
-    GLOBALS.auditor = &self.auditor
-
-
-    log.debugf("Initializing Vulkan")
-    engine_init_vulkan(self) or_return
-    GLOBALS.main_deletion_queue = &self.main_deletion_queue
-    GLOBALS.vk_context = &self.vk_context
-    GLOBALS.vk_device = self.vk_device
-    GLOBALS.vk_instance = self.vk_instance
-    GLOBALS.vk_surface = self.vk_surface
-    GLOBALS.vk_physical_device = self.vk_physical_device
-    GLOBALS.vk_proc_address = rawptr(vk.GetInstanceProcAddr)
-
-    log.debugf("Initializing Memory Manager")
-    create_engine_samplers(&self.samplers)
-    GLOBALS.samplers = &self.samplers
-    memory_manager_init(&self.memory_manager, self) or_return
-    self.vma_allocator = self.memory_manager.vma_allocator
-    log.debugf("Initializing Swapchain")
-    engine_init_swapchain(self) or_return
-    log.debugf("Initializing Engine Commands")
-    engine_init_commands(self) or_return
-    log.debugf("Initializing Sync Structures")
-    engine_init_sync_structures(self) or_return
-
-    log.debugf("Initializing Shader Manager")
-    shader_manager_init(&self.shader_manager) or_return
-
-    log.debugf("Initializing Game Manager")
-    game_manager_init(&self.game_manager, self, "", context.allocator) or_return
-
-    log.debugf("Initializing Descriptors")
-    engine_init_descriptors(self) or_return
-    log.debugf("Initializing Pipelines")
-    engine_init_pipelines(self) or_return
-    log.debugf("Initializing ImGui")
-    engine_init_imgui(self) or_return
-
-
-    im.GetAllocatorFunctions(&GLOBALS.imgui_alloc_func, &GLOBALS.imgui_free_func, &GLOBALS.imgui_user_data)
-    GLOBALS.imgui_context   = im.GetCurrentContext()
-
-    log.debugf("Initializing Input")
-    input_init(&self.input, self.window)
-    log.debugf("Initializing Scene")
-    engine_init_default_data(self) or_return
-    self.is_initialized = true
-
-
-    GLOBALS.main_deletion_queue = &self.main_deletion_queue
-    GLOBALS.input = &self.input
-    GLOBALS.shader_manager = &self.shader_manager
-
-    GLOBALS.scene = &self.scene
-
-    log.debugf("Starting Game")
-    shader_manager_start_hot_reload(&self.shader_manager) or_return
-
-    return true
-}
-
 engine_resize_swapchain :: proc(self: ^Engine) -> (ok: bool) {
-    vk_check(vk.DeviceWaitIdle(self.vk_device)) or_return
+    check(vk.DeviceWaitIdle(self.vk_device)) or_return
 
     width, height := glfw.GetFramebufferSize(self.window)
     self.window_extent = {u32(width), u32(height)}
@@ -218,7 +77,7 @@ engine_init_vulkan :: proc(self: ^Engine) -> (ok: bool){
     log.debugf("---Creating Instance")
     create_vk_instance(&self.vk_context, features, self) or_return
     self.vk_instance = self.vk_context.vk_instance
-    vk_check(glfw.CreateWindowSurface(self.vk_instance, self.window, self.vk_context.allocation_callbacks , &self.vk_surface),) or_return
+    check(glfw.CreateWindowSurface(self.vk_instance, self.window, self.vk_context.allocation_callbacks , &self.vk_surface),) or_return
 
     defer if !ok {
         vk.DestroySurfaceKHR(self.vk_instance, self.vk_surface, nil)
@@ -284,7 +143,7 @@ engine_create_swapchain :: proc(self: ^Engine, extent: vk.Extent2D) -> (ok: bool
 
     semaphore_create_info := semaphore_create_info()
     for &semaphore in self.swapchain_image_semaphores {
-        vk_check(vk.CreateSemaphore( self.vk_device, &semaphore_create_info, nil, &semaphore)) or_return
+        check(vk.CreateSemaphore( self.vk_device, &semaphore_create_info, nil, &semaphore)) or_return
     }
 
     return true
@@ -350,16 +209,16 @@ engine_init_commands :: proc(self: ^Engine) -> (ok: bool){
         
         deletion_queue_init(&frame.deletion_queue, self.vk_device)
         
-        vk_check(vk.CreateCommandPool(self.vk_device, &command_pool_info, nil, &frame.command_pool)) or_return
+        check(vk.CreateCommandPool(self.vk_device, &command_pool_info, nil, &frame.command_pool)) or_return
 
         cmd_alloc_info := command_buffer_allocate_info(frame.command_pool) 
-        vk_check(vk.AllocateCommandBuffers(self.vk_device, &cmd_alloc_info, &frame.main_command_buffer)) or_return
+        check(vk.AllocateCommandBuffers(self.vk_device, &cmd_alloc_info, &frame.main_command_buffer)) or_return
     }
 
-    vk_check(vk.CreateCommandPool(self.vk_device, &command_pool_info, nil, &self.imm_command_pool)) or_return
+    check(vk.CreateCommandPool(self.vk_device, &command_pool_info, nil, &self.imm_command_pool)) or_return
 
     cmd_alloc_info := command_buffer_allocate_info(self.imm_command_pool)
-    vk_check(vk.AllocateCommandBuffers(self.vk_device, &cmd_alloc_info, &self.imm_command_buffer)) or_return
+    check(vk.AllocateCommandBuffers(self.vk_device, &cmd_alloc_info, &self.imm_command_buffer)) or_return
     deletion_queue_push(&self.main_deletion_queue, self.imm_command_pool)
 
     return true
@@ -371,12 +230,12 @@ engine_init_sync_structures :: proc(self: ^Engine) -> (ok: bool){
     semaphore_create_info := semaphore_create_info()
 
     for &frame in self.frames {
-        vk_check(vk.CreateFence(self.vk_device, &fence_create_info, nil, &frame.render_fence)) or_return
+        check(vk.CreateFence(self.vk_device, &fence_create_info, nil, &frame.render_fence)) or_return
 
-        vk_check(vk.CreateSemaphore(self.vk_device, &semaphore_create_info, nil, &frame.swapchain_semaphore)) or_return
+        check(vk.CreateSemaphore(self.vk_device, &semaphore_create_info, nil, &frame.swapchain_semaphore)) or_return
     }
 
-    vk_check(vk.CreateFence(self.vk_device, &fence_create_info, nil, &self.imm_fence)) or_return
+    check(vk.CreateFence(self.vk_device, &fence_create_info, nil, &self.imm_fence)) or_return
     deletion_queue_push(&self.main_deletion_queue, self.imm_fence)
 
     return true
@@ -385,24 +244,24 @@ engine_init_sync_structures :: proc(self: ^Engine) -> (ok: bool){
 engine_immediate_submit :: proc(self: ^Engine, data: $T, 
     fn: proc(engine: ^Engine, cmd: vk.CommandBuffer, data: T),) -> (ok: bool,) {
 
-    vk_check(vk.ResetFences(self.vk_device, 1, &self.imm_fence)) or_return
-    vk_check(vk.ResetCommandBuffer(self.imm_command_buffer, {})) or_return
+    check(vk.ResetFences(self.vk_device, 1, &self.imm_fence)) or_return
+    check(vk.ResetCommandBuffer(self.imm_command_buffer, {})) or_return
 
     cmd := self.imm_command_buffer
 
     cmd_begin_info := command_buffer_begin_info({.ONE_TIME_SUBMIT})
 
-    vk_check(vk.BeginCommandBuffer(cmd, &cmd_begin_info)) or_return
+    check(vk.BeginCommandBuffer(cmd, &cmd_begin_info)) or_return
 
     fn(self, cmd, data)
 
-    vk_check(vk.EndCommandBuffer(cmd)) or_return
+    check(vk.EndCommandBuffer(cmd)) or_return
 
     cmd_info := command_buffer_submit_info(cmd)
     submit_info := submit_info(&cmd_info, nil, nil)
 
-    vk_check(vk.QueueSubmit2(self.graphics_queue, 1, &submit_info, self.imm_fence)) or_return
-    vk_check(vk.WaitForFences(self.vk_device, 1,  &self.imm_fence, true, 9999999999)) or_return
+    check(vk.QueueSubmit2(self.graphics_queue, 1, &submit_info, self.imm_fence)) or_return
+    check(vk.WaitForFences(self.vk_device, 1,  &self.imm_fence, true, 9999999999)) or_return
 
     return true
 }
@@ -468,7 +327,7 @@ engine_build_pipelines :: proc(self: ^Engine) -> (ok: bool) {
         vk.DestroyPipeline(self.vk_device, material_pipelines.transparent.pipeline, nil)
     }
 
-    vk_check(vk.DeviceWaitIdle(self.vk_device)) or_return
+    check(vk.DeviceWaitIdle(self.vk_device)) or_return
 
     old_background := self.background_effect.pipeline
     old_opaque := self.metal_rough_material.shader.opaque_pipeline.pipeline
@@ -600,7 +459,7 @@ engine_init_imgui :: proc(self: ^Engine) -> (ok: bool) {
     }
 
     imgui_pool: vk.DescriptorPool
-    vk_check(vk.CreateDescriptorPool(self.vk_device, &pool_info, nil, &imgui_pool)) or_return
+    check(vk.CreateDescriptorPool(self.vk_device, &pool_info, nil, &imgui_pool)) or_return
 
     im.CreateContext()
     defer if !ok {im.DestroyContext()}

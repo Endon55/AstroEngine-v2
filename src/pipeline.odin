@@ -9,6 +9,19 @@ import vk "vendor:vulkan"
 
 MAX_SHADER_STAGES :: #config(MAX_SHADER_STAGES, 8)
 
+Pipeline_Instance_Type :: enum {
+    STANDARD,
+    CUSTOM,
+}
+
+Pipeline_Instance :: struct {
+    id: u32, 
+    type: Pipeline_Instance_Type, 
+    
+}
+
+
+
 Pipeline_Builder :: struct {
         shader_stages:           [dynamic; MAX_SHADER_STAGES]vk.PipelineShaderStageCreateInfo,
     input_assembly:          vk.PipelineInputAssemblyStateCreateInfo,
@@ -117,7 +130,7 @@ pipeline_builder_build :: proc(
         basePipelineIndex   = self.base_pipeline_index,
     }
 
-    vk_check(vk.CreateGraphicsPipelines(device, 0, 1, &pipeline_info, nil, &pipeline), "Failed to create pipeline") or_return
+    check(vk.CreateGraphicsPipelines(device, 0, 1, &pipeline_info, nil, &pipeline), "Failed to create pipeline") or_return
 
     return pipeline, true
 }
@@ -270,7 +283,7 @@ compute_pipeline_create :: proc(device: vk.Device, layout: ^Pipeline_Layout, spi
         stage = pipeline_shader_stage_create_info({.COMPUTE}, shader, "main"),
     }
 
-    vk_check(vk.CreateComputePipelines(device, 0, 1, &pipeline_create_info, nil, &pipeline), "Failed to create compute pipeline") or_return
+    check(vk.CreateComputePipelines(device, 0, 1, &pipeline_create_info, nil, &pipeline), "Failed to create compute pipeline") or_return
     return pipeline, true
 }
 
@@ -298,7 +311,7 @@ create_shader_module :: proc(device: vk.Device, code: []byte,) -> (shader: vk.Sh
         pCode = cast(^u32)raw_data(code),
     }
 
-    vk_check(vk.CreateShaderModule(device, &create_info, nil, &shader), "Failed to create Shader Module",) or_return
+    check(vk.CreateShaderModule(device, &create_info, nil, &shader), "Failed to create Shader Module",) or_return
 
     return shader, true
 }

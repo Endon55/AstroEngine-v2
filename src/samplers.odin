@@ -23,13 +23,13 @@ create_engine_samplers :: proc(self: ^Engine_Samplers) ->(ok:bool,) {
         maxLod = vk.LOD_CLAMP_NONE,
     }
 
-    vk_check(vk.CreateSampler(GLOBALS.vk_device, &sampler_info, nil, &self.samplers[Default_Sampler.LINEAR])) or_return  
+    check(vk.CreateSampler(GLOBALS.vk_device, &sampler_info, nil, &self.samplers[Default_Sampler.LINEAR])) or_return  
 
     sampler_info.magFilter = .NEAREST
     sampler_info.minFilter = .NEAREST
     sampler_info.mipmapMode = .NEAREST
 
-    vk_check(vk.CreateSampler(GLOBALS.vk_device, &sampler_info, nil, &self.samplers[Default_Sampler.NEAREST])) or_return
+    check(vk.CreateSampler(GLOBALS.vk_device, &sampler_info, nil, &self.samplers[Default_Sampler.NEAREST])) or_return
 
 
     deletion_queue_push(GLOBALS.main_deletion_queue, self^)

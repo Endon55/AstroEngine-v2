@@ -892,7 +892,7 @@ compute_pipeline_builder_build_all :: proc(self: ^Compute_Pipeline_Builder, engi
             layout = pipeline.pipeline_layout.vk_layout,
             stage = pipeline_shader_stage_create_info({.COMPUTE}, module, entry_point_c),
         }
-        if !vk_check(vk.CreateComputePipelines(self.vk_device, 0, 1, &pipeline_create_info, nil, &pipeline.pipeline), "Failed to create compute pipeline") {
+        if !check(vk.CreateComputePipelines(self.vk_device, 0, 1, &pipeline_create_info, nil, &pipeline.pipeline), "Failed to create compute pipeline") {
             return nil, false
         }
         entry_point_key := strings.clone(entry_point)
@@ -1047,7 +1047,7 @@ graphics_pipeline_builder_build :: proc(self: ^Graphics_Pipeline_Builder, engine
         layout              = pipeline.pipeline_layout.vk_layout,
     }
 
-    vk_check(vk.CreateGraphicsPipelines(self.vk_device, 0, 1, &pipeline_create_info, nil, &pipeline.pipeline), "Failed to create graphics pipeline") or_return
+    check(vk.CreateGraphicsPipelines(self.vk_device, 0, 1, &pipeline_create_info, nil, &pipeline.pipeline), "Failed to create graphics pipeline") or_return
 
     pipeline.push_constants = self.push_constants
 

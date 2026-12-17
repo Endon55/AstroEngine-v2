@@ -122,7 +122,7 @@ create_vk_instance :: proc(self: ^Vulkan_Creation_Context, feature_requirements:
         ppEnabledLayerNames = raw_data(layers_used)
     }
 
-     vk_check(vk.CreateInstance(&instance_create_info, 
+     check(vk.CreateInstance(&instance_create_info, 
             self.allocation_callbacks,
             &self.vk_instance)) or_return
 
@@ -156,10 +156,10 @@ select_vk_physical_device :: proc(self: ^Vulkan_Creation_Context, vk_surface: vk
     self.swapchain_context.vk_surface = self.vk_surface
 
     physical_device_count: u32  
-    vk_check(vk.EnumeratePhysicalDevices(self.vk_instance, &physical_device_count, nil)) or_return
+    check(vk.EnumeratePhysicalDevices(self.vk_instance, &physical_device_count, nil)) or_return
     
     vk_physical_devices := make([]vk.PhysicalDevice, physical_device_count, ta)
-        vk_check(vk.EnumeratePhysicalDevices(self.vk_instance, &physical_device_count, raw_data(vk_physical_devices))) or_return
+        check(vk.EnumeratePhysicalDevices(self.vk_instance, &physical_device_count, raw_data(vk_physical_devices))) or_return
 
     physical_devices := make([]Physical_Device, physical_device_count, ta)
     
@@ -213,7 +213,7 @@ create_vk_logical_device :: proc(self: ^Vulkan_Creation_Context)  -> (ok: bool,)
         ppEnabledExtensionNames = raw_data(self.vk_feature_requirements.device_extensions),
     }
     
-    vk_check(vk.CreateDevice(self.physical_device.vk_physical_device, &device_create_info, nil, &self.vk_device)) or_return
+    check(vk.CreateDevice(self.physical_device.vk_physical_device, &device_create_info, nil, &self.vk_device)) or_return
 
     vk.load_proc_addresses(self.vk_device)
 
@@ -268,7 +268,7 @@ create_vk_swapchain ::proc(self: ^Swapchain_Context, width, height :u32 ) -> (ok
     } else {
         swapchain_create_info.imageSharingMode = .EXCLUSIVE
     }
-    vk_check(vk.CreateSwapchainKHR(self.vk_device, &swapchain_create_info, self.allocation_callbacks, &self.vk_swapchain), "Failed to create swapchain") or_return
+    check(vk.CreateSwapchainKHR(self.vk_device, &swapchain_create_info, self.allocation_callbacks, &self.vk_swapchain), "Failed to create swapchain") or_return
     
     return true
 }
@@ -527,7 +527,7 @@ swapchain_get_images :: proc (self: Swapchain_Context, max_images:u32 = 0, alloc
     assert(self.vk_swapchain != {}, "Invalid Swapchain", loc)
 
     image_count: u32
-    vk_check(vk.GetSwapchainImagesKHR(self.vk_device, self.vk_swapchain, &image_count, nil)) or_return
+    check(vk.GetSwapchainImagesKHR(self.vk_device, self.vk_swapchain, &image_count, nil)) or_return
 
     if max_images > 0 && image_count > max_images {
         image_count = max_images
@@ -537,7 +537,7 @@ swapchain_get_images :: proc (self: Swapchain_Context, max_images:u32 = 0, alloc
     defer if err {delete(images, allocator)}
 
 
-    vk_check(vk.GetSwapchainImagesKHR(self.vk_device, self.vk_swapchain, &image_count, raw_data(images)), "Failed to create swapchain images") or_return
+    check(vk.GetSwapchainImagesKHR(self.vk_device, self.vk_swapchain, &image_count, raw_data(images)), "Failed to create swapchain images") or_return
     return
 }
 
@@ -575,7 +575,7 @@ swapchain_get_image_views :: proc (self: Swapchain_Context, images :[]vk.Image, 
                 layerCount = 1,
             }
         }
-        vk_check(vk.CreateImageView(self.vk_device, &view_info, self.allocation_callbacks, &views[i])) or_return
+        check(vk.CreateImageView(self.vk_device, &view_info, self.allocation_callbacks, &views[i])) or_return
     }
 
         return

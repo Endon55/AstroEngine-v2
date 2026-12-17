@@ -140,7 +140,7 @@ pipeline_layout_build :: proc(self: ^Pipeline_Layout, loc := #caller_location) -
         pPushConstantRanges = len(self.push_constants) > 0 ? &self.push_constants[0] : nil,
     }
 
-    if !vk_check(vk.CreatePipelineLayout(self.device, &info, nil, &self.handle), "Failed to create pipeline layout") {
+    if !check(vk.CreatePipelineLayout(self.device, &info, nil, &self.handle), "Failed to create pipeline layout") {
         pipeline_layout_release(self)
         return false
     }

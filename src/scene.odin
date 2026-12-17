@@ -29,13 +29,6 @@ Hierarchy :: struct {
     level: i32 // Depth in hierarchy, root = 0
 }
 
-INIT_FUNC   :: #type proc(node_index: u32, scene: ^Scene, engine: ^Engine)->(ok:bool)
-DRAW_FUNC   :: #type proc(node_index: u32, scene: ^Scene, engine: ^Engine)->(ok:bool)
-DEINIT_FUNC :: #type proc(node_index: u32, scene: ^Scene, engine: ^Engine)->(ok:bool)
-
-SCENE_INIT_FUNC :: #type proc(self: ^Scene, engine: ^Engine) ->(ok:bool)
-SCENE_DRAW_FUNC :: #type proc(self: ^Scene, engine: ^Engine, cmd: vk.CommandBuffer) ->(ok:bool)
-
 Scene :: struct {
     camera: Camera,
 
@@ -52,15 +45,12 @@ Scene :: struct {
 
     meshes: Mesh_Asset_List,
 
-    init_func_scene: SCENE_INIT_FUNC,
-    draw_func_scene: SCENE_DRAW_FUNC,
-    deinit_func_scene: SCENE_INIT_FUNC,
     scene_data_ptr: rawptr,
     scene_gpu_data: ^GPU_Scene_Data,
     wireframe_mode: bool,
 }
 
-scene_init :: proc(scene: ^Scene, init_func: SCENE_INIT_FUNC = nil, draw_func: SCENE_DRAW_FUNC = nil, deinit_func: SCENE_INIT_FUNC = nil, allocator := context.allocator) {
+scene_init :: proc(scene: ^Scene, allocator := context.allocator) {
     context.allocator = allocator
     scene.local_transforms = make([dynamic]la.Matrix4f32)
     scene.world_transforms = make([dynamic]la.Matrix4f32)

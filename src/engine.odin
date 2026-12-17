@@ -2,8 +2,9 @@ package astro
 
 import "core:log"
 import la "core:math/linalg"
-
 import "base:runtime"
+import "core:mem"
+import "core:fmt"
 
 import "vendor:glfw"
 import vk "vendor:vulkan"
@@ -124,9 +125,12 @@ Engine_Globals :: struct {
 
     window: glfw.WindowHandle,
     window_extent: ^vk.Extent2D,
+    renderer: ^Renderer,
+    scene: ^Scene,
+    
+
     auditor: ^Audit_Context,
 
-    scene: ^Scene,
 }
 
 Frame_Data :: struct {
@@ -253,3 +257,144 @@ engine_run :: proc(self: ^Engine) -> (ok: bool) {
     log.info("Exiting...")
     return true
 }
+
+engine_start :: proc() ->(ok:bool) {
+
+    assert(DATA_FRAMES_BUFFERED > SWAPCHAIN_FRAMES_BUFFERED, "SWAPCHAIN and DATA frame count are incompatible")
+
+    GLOBALS = new(Engine_Globals)
+    defer {
+        free(GLOBALS)
+        fmt.println("Globals Freed")
+    }
+    GLOBALS.DEFAULT_ALLOCATOR = context.allocator
+
+    when ODIN_DEBUG {
+        context.logger = log.create_console_logger(opt = {.Level, .Terminal_Color}, ident = "ENGINE")
+        defer log.destroy_console_logger(context.logger)
+        track: mem.Tracking_Allocator
+        mem.tracking_allocator_init(&track, context.allocator)
+        context.allocator = mem.tracking_allocator(&track)
+        defer {
+            if len(track.allocation_map) > 0 {
+                log.errorf("=== %v allocations not freed ===", len(track.allocation_map))
+                for _, entry in track.allocation_map {
+                    log.debugf("%v bytes @ %v", entry.size, entry.location)
+                }
+            }
+            if len(track.bad_free_array) > 0 {
+                log.errorf("=== %v incorrect frees ===", len(track.bad_free_array))
+                for entry in track.bad_free_array {
+                    log.debugf("%p @ %v", entry.memory, entry.location)
+                }
+            }
+            mem.tracking_allocator_destroy(&track)
+        }
+    }
+
+    engine := new(Engine)
+    engine.logger = context.logger
+    engine.allocator = context.allocator
+    GLOBALS.ENGINE_ALLOCATOR = context.allocator
+    ensure(engine != nil, "Failed to allocate 'Engine' object")
+    defer free(engine)
+
+    engine_init(engine) or_return
+    defer engine_cleanup(engine)
+
+    engine_run(engine) or_return
+
+    return true
+}
+
+@(require_results)
+engine_init :: proc(self: ^Engine) -> (ok: bool) {
+
+    ensure(self != nil, "Invalid 'Engine' object")
+    g_logger = context.logger
+
+    self.window_extent = DEFAULT_WINDOW_EXTENT
+    self.render_scale = 1.0
+
+    self.window = create_window(
+        TITLE,
+        self.window_extent.width,
+        self.window_extent.height,
+    ) or_return
+    defer if !ok {
+        destroy_window(self.window)
+    }
+
+
+    glfw.SetWindowUserPointer(self.window, self)
+
+    glfw.SetFramebufferSizeCallback(self.window, callback_framebuffer_size)
+    glfw.SetWindowIconifyCallback(self.window, callback_window_minimize)
+
+
+    GLOBALS.window_extent = &self.window_extent
+    GLOBALS.window = self.window 
+
+    audit_init(&self.auditor)
+    GLOBALS.auditor = &self.auditor
+
+
+    log.debugf("Initializing Vulkan")
+    engine_init_vulkan(self) or_return
+    GLOBALS.main_deletion_queue = &self.main_deletion_queue
+    GLOBALS.vk_context = &self.vk_context
+    GLOBALS.vk_device = self.vk_device
+    GLOBALS.vk_instance = self.vk_instance
+    GLOBALS.vk_surface = self.vk_surface
+    GLOBALS.vk_physical_device = self.vk_physical_device
+    GLOBALS.vk_proc_address = rawptr(vk.GetInstanceProcAddr)
+
+    log.debugf("Initializing Memory Manager")
+    create_engine_samplers(&self.samplers)
+    GLOBALS.samplers = &self.samplers
+    memory_manager_init(&self.memory_manager, self) or_return
+    self.vma_allocator = self.memory_manager.vma_allocator
+    log.debugf("Initializing Swapchain")
+    engine_init_swapchain(self) or_return
+    log.debugf("Initializing Engine Commands")
+    engine_init_commands(self) or_return
+    log.debugf("Initializing Sync Structures")
+    engine_init_sync_structures(self) or_return
+
+    log.debugf("Initializing Shader Manager")
+    shader_manager_init(&self.shader_manager) or_return
+
+    log.debugf("Initializing Game Manager")
+    game_manager_init(&self.game_manager, self, "", context.allocator) or_return
+
+    log.debugf("Initializing Descriptors")
+    engine_init_descriptors(self) or_return
+    log.debugf("Initializing Pipelines")
+    engine_init_pipelines(self) or_return
+    log.debugf("Initializing ImGui")
+    engine_init_imgui(self) or_return
+
+
+    im.GetAllocatorFunctions(&GLOBALS.imgui_alloc_func, &GLOBALS.imgui_free_func, &GLOBALS.imgui_user_data)
+    GLOBALS.imgui_context   = im.GetCurrentContext()
+
+    log.debugf("Initializing Input")
+    input_init(&self.input, self.window)
+    log.debugf("Initializing Scene")
+    engine_init_default_data(self) or_return
+    self.is_initialized = true
+
+
+    GLOBALS.main_deletion_queue = &self.main_deletion_queue
+    GLOBALS.input = &self.input
+    GLOBALS.shader_manager = &self.shader_manager
+
+    GLOBALS.scene = &self.scene
+
+    log.debugf("Starting Game")
+    shader_manager_start_hot_reload(&self.shader_manager) or_return
+
+    return true
+}
+
+

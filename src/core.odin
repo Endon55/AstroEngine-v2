@@ -157,6 +157,10 @@ upload_mesh :: proc(self: ^Engine, indices: []u32, vertices: []Vertex,) -> (
     })
 
     return new_surface, true
+ }
+check :: proc{
+    vk_check,
+    astro_check,
 }
 
  @(require_results)
@@ -171,6 +175,21 @@ upload_mesh :: proc(self: ^Engine, indices: []u32, vertices: []Vertex,) -> (
          runtime.debug_trap()
          return false
 }
+
+ @(require_results)
+ astro_check::#force_inline proc(
+     res: bool,
+     message:= "Detected Astro Engine error",
+     loc:= #caller_location) -> bool {
+         if res{
+             return true
+         }
+         log.errorf("[Astro Error] %s: %v: loc:%v", message, loc)
+         runtime.debug_trap()
+         return false
+}
+
+
 create_buffer_view :: proc(self:^ Engine, buffer: ^Allocated_Buffer, offset: vk.DeviceSize, size: vk.DeviceSize) -> (view: Allocated_Buffer_View) {
     
     return view
@@ -190,7 +209,7 @@ create_buffer :: proc(self: ^Engine, alloc_size: vk.DeviceSize, usage: vk.Buffer
     new_buffer.allocator = self.vma_allocator
     new_buffer.usage = usage
 
-    vk_check(vma.CreateBuffer(self.vma_allocator, buffer_info, vma_alloc_info, &new_buffer.buffer, &new_buffer.allocation, &new_buffer.info),"Failed to create vulkan GPU buffer", loc) or_return
+    check(vma.CreateBuffer(self.vma_allocator, buffer_info, vma_alloc_info, &new_buffer.buffer, &new_buffer.allocation, &new_buffer.info),"Failed to create vulkan GPU buffer", loc) or_return
     new_buffer.size = alloc_size
     new_buffer.cpu_write_ptr = new_buffer.info.pMappedData
 

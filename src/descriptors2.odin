@@ -73,7 +73,7 @@ descriptor_allocator_allocate :: proc(
 
         append(&self.full_pools, pool)
         if fresh || (result != .ERROR_OUT_OF_POOL_MEMORY && result != .ERROR_FRAGMENTED_POOL) {
-            _ = vk_check(result, "Failed to allocate descriptor set")
+            _ = check(result, "Failed to allocate descriptor set")
             return {}, false
         }
     }
@@ -115,18 +115,18 @@ descriptor_allocator_create_pool :: proc(self: ^Descriptor_Allocator, set_count:
         pPoolSizes = &pool_sizes[0],
     }
 
-    vk_check(vk.CreateDescriptorPool(self.device, &pool_info, nil, &pool), "Failed to create descriptor pool") or_return
+    check(vk.CreateDescriptorPool(self.device, &pool_info, nil, &pool), "Failed to create descriptor pool") or_return
     return pool, true
 }
 
 // Frees every set handed out so far, pools are kept for reuse.
 descriptor_allocator_clear :: proc(self: ^Descriptor_Allocator) -> (ok: bool) {
     for pool in self.ready_pools {
-        vk_check(vk.ResetDescriptorPool(self.device, pool, {})) or_return
+        check(vk.ResetDescriptorPool(self.device, pool, {})) or_return
     }
 
     for pool in self.full_pools {
-        vk_check(vk.ResetDescriptorPool(self.device, pool, {})) or_return
+        check(vk.ResetDescriptorPool(self.device, pool, {})) or_return
         append(&self.ready_pools, pool)
     }
     clear(&self.full_pools)

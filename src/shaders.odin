@@ -1231,7 +1231,7 @@ generate_vk_layout :: proc(vk_device: vk.Device, universal_layout: Set_Layout, l
                 bindingCount = u32(len(bindings)),
                 pBindings = raw_data(bindings),
             }
-            vk_check(vk.CreateDescriptorSetLayout(vk_device, &set_layout_info, nil, &p_layout.set_layouts[set].vk_layout)) or_return
+            check(vk.CreateDescriptorSetLayout(vk_device, &set_layout_info, nil, &p_layout.set_layouts[set].vk_layout)) or_return
 
             vk.GetDescriptorSetLayoutSizeEXT(vk_device, p_layout.set_layouts[set].vk_layout, &p_layout.set_layouts[set].total_set_size)
             for i in 0..<len(binding_layouts) {
@@ -1251,7 +1251,7 @@ generate_vk_layout :: proc(vk_device: vk.Device, universal_layout: Set_Layout, l
         pPushConstantRanges =  raw_data(layout.push_constants),
     }
 
-    vk_check(vk.CreatePipelineLayout(vk_device, &pipeline_layout_info, nil, &p_layout.vk_layout)) or_return
+    check(vk.CreatePipelineLayout(vk_device, &pipeline_layout_info, nil, &p_layout.vk_layout)) or_return
 
     return p_layout, true
 }

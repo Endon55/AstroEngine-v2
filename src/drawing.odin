@@ -148,8 +148,8 @@ engine_draw ::proc(self: ^Engine) -> (ok: bool){
     frame := engine_get_current_frame(self)
 
     //waits for the gpu to finish working
-    vk_check(vk.WaitForFences(self.vk_device, 1, &frame.render_fence, true, 1e9)) or_return
-    vk_check(vk.ResetFences(self.vk_device, 1, &frame.render_fence)) or_return
+    check(vk.WaitForFences(self.vk_device, 1, &frame.render_fence, true, 1e9)) or_return
+    check(vk.ResetFences(self.vk_device, 1, &frame.render_fence)) or_return
 
     deletion_queue_flush(&frame.deletion_queue)
     descriptor_allocator_clear(&frame.frame_descriptors)
@@ -158,12 +158,12 @@ engine_draw ::proc(self: ^Engine) -> (ok: bool){
     result := vk.AcquireNextImageKHR(self.vk_device, self.vk_swapchain, 1e9, frame.swapchain_semaphore, 0, &swapchain_image_index,)
 
     if result != .ERROR_OUT_OF_DATE_KHR && result != .SUBOPTIMAL_KHR {
-        vk_check(result) or_return
+        check(result) or_return
     }
 
     cmd := frame.main_command_buffer
 
-    vk_check(vk.ResetCommandBuffer(cmd, {})) or_return
+    check(vk.ResetCommandBuffer(cmd, {})) or_return
     
     cmd_begin_info := command_buffer_begin_info({.ONE_TIME_SUBMIT})
 
@@ -172,7 +172,7 @@ engine_draw ::proc(self: ^Engine) -> (ok: bool){
         height = u32(f32(min(self.swapchain_extent.height, self.draw_image.image_extent.height)) * self.render_scale),
     }
 
-    vk_check(vk.BeginCommandBuffer(cmd, &cmd_begin_info)) or_return
+    check(vk.BeginCommandBuffer(cmd, &cmd_begin_info)) or_return
     /*
         This whole section can be difficult to understand but the basic 'gist is that our image buffers contain garbage from the prvious frames. So transitioning them is more like re-initializing them to the state we need. During the lifetime of the frame the GPU is doing crazy bullshit to optimize the hell out out of the data which by the next frame leaves the buffers in an undefined state.
     */
@@ -197,7 +197,7 @@ engine_draw ::proc(self: ^Engine) -> (ok: bool){
 
     transition_image(cmd, self.swapchain_images[swapchain_image_index], .COLOR_ATTACHMENT_OPTIMAL, .PRESENT_SRC_KHR,)
 
-    vk_check(vk.EndCommandBuffer(cmd)) or_return
+    check(vk.EndCommandBuffer(cmd)) or_return
 
     ready_for_present_semaphore := self.swapchain_image_semaphores[swapchain_image_index]
 
@@ -207,7 +207,7 @@ engine_draw ::proc(self: ^Engine) -> (ok: bool){
     
     submit := submit_info(&cmd_info, &signal_info, &wait_info)
 
-    vk_check(vk.QueueSubmit2(self.graphics_queue, 1, &submit, frame.render_fence)) or_return
+    check(vk.QueueSubmit2(self.graphics_queue, 1, &submit, frame.render_fence)) or_return
 
 
     present_info := vk.PresentInfoKHR {
@@ -222,7 +222,7 @@ engine_draw ::proc(self: ^Engine) -> (ok: bool){
     if result == .ERROR_OUT_OF_DATE_KHR || result == .SUBOPTIMAL_KHR {
         engine_resize_swapchain(self) or_return
     } else {
-        vk_check(result) or_return
+        check(result) or_return
     }
  
     self.frame_number += 1

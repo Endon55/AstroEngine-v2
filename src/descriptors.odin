@@ -95,7 +95,7 @@ descriptor_layout_build :: proc(
         pBindings = &vk_bindings[0],
     }
 
-    vk_check(vk.CreateDescriptorSetLayout(self.device, &info, nil, &self.handle), "Failed to create descriptor set layout") or_return
+    check(vk.CreateDescriptorSetLayout(self.device, &info, nil, &self.handle), "Failed to create descriptor set layout") or_return
     return true
 }
 

@@ -38,14 +38,14 @@ engine_init_default_data :: proc(self: ^Engine) -> (ok: bool) {
         minFilter = .NEAREST,
     }
 
-    vk_check(vk.CreateSampler(self.vk_device, &sampler_info, nil, &self.default_sampler_nearest)) or_return
+    check(vk.CreateSampler(self.vk_device, &sampler_info, nil, &self.default_sampler_nearest)) or_return
 
     deletion_queue_push(&self.main_deletion_queue, self.default_sampler_nearest)
 
     sampler_info.magFilter = .LINEAR
     sampler_info.minFilter = .LINEAR
 
-    vk_check(vk.CreateSampler(self.vk_device, &sampler_info, nil, &self.default_sampler_linear)) or_return
+    check(vk.CreateSampler(self.vk_device, &sampler_info, nil, &self.default_sampler_linear)) or_return
     deletion_queue_push(&self.main_deletion_queue, self.default_sampler_linear)
 
     material_resources := Metallic_Roughness_Resources {

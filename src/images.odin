@@ -45,7 +45,7 @@ create_image_default :: proc(self: ^Engine, size: vk.Extent3D, format: vk.Format
         img_info.mipLevels = 
         u32(math.floor(math.log2(max(f32(size.width), f32(size.height))))) + 1
     }
-    vk_check(vma.CreateImage(self.vma_allocator, img_info, alloc_flags, &new_image.image, &new_image.allocation, nil)) or_return
+    check(vma.CreateImage(self.vma_allocator, img_info, alloc_flags, &new_image.image, &new_image.allocation, nil)) or_return
     defer if !ok {
         vma.DestroyImage(self.vma_allocator, new_image.image, nil)
     }
@@ -62,7 +62,7 @@ create_image_default :: proc(self: ^Engine, size: vk.Extent3D, format: vk.Format
     new_image.image_view_subresource = view_info.subresourceRange
     new_image.image_view_type = view_info.viewType
     new_image.image_sample_count = img_info.samples
-    vk_check(vk.CreateImageView(self.vk_device, &view_info, nil, &new_image.image_view)) or_return
+    check(vk.CreateImageView(self.vk_device, &view_info, nil, &new_image.image_view)) or_return
 
     defer if !ok {
         vk.DestroyImageView(self.vk_device, new_image.image_view, nil)
