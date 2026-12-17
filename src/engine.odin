@@ -99,6 +99,8 @@ Engine::struct {
     main_draw_context: Draw_Context,
     name_for_node: map[string]u32,
     scene: Scene,
+
+    renderer: Renderer
 }
 
 Engine_Globals :: struct {
@@ -220,11 +222,7 @@ engine_run :: proc(self: ^Engine) -> (ok: bool) {
             continue
         }
 
-        timer_tick(&t)
-        audit("UI")
-        engine_ui_definition(self)
-        audit()
-
+        timer_tick(&t) 
         shader_manager_update(&self.shader_manager, self)
         game_manager_update(&self.game_manager, self)
 
@@ -236,11 +234,17 @@ engine_run :: proc(self: ^Engine) -> (ok: bool) {
         engine_update_scene(self)
         audit()
 
+        audit("UI Update")
+        ui_update(self)
+        audit()
+
+
         
         memory_manager_advance_frame(&self.memory_manager)
 
         audit("Engine Draw") 
-        engine_draw(self) or_return
+        renderer_render(&self.renderer, self) or_return
+        // engine_draw(self) or_return
         audit()
 
         when ODIN_DEBUG {
@@ -348,6 +352,9 @@ engine_init :: proc(self: ^Engine) -> (ok: bool) {
     GLOBALS.vk_surface = self.vk_surface
     GLOBALS.vk_physical_device = self.vk_physical_device
     GLOBALS.vk_proc_address = rawptr(vk.GetInstanceProcAddr)
+
+    renderer_init(&self.renderer)
+    GLOBALS.renderer = &self.renderer
 
     log.debugf("Initializing Memory Manager")
     create_engine_samplers(&self.samplers)

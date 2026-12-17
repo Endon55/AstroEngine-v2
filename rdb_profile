@@ -3,13 +3,12 @@
 window:
 {
   size: 1280.000000 720.000000
-  pos: 112 112
+  pos: 50 50
   monitor
   panels:
   {
     0.645720:
     {
-      selected
       text:
       {
         expression: "file:\"/home/anthony/Code/Astro2/src/memory_manager.odin\".data"
@@ -20,38 +19,35 @@ window:
       }
       text:
       {
-        expression: "file:\"/home/anthony/Code/Astro2/src/input.odin\".data"
+        expression: "file:\"/home/anthony/Code/Astro2/src/engine.odin\".data"
         project: ""
         query: input: ""
-        cursor: 0x3c3
-        mark: 0x3c3
+        cursor: 0x2d66
+        mark: 0x2d66
+      }
+      text:
+      {
+        expression: "file:\"/home/anthony/Code/Astro2/src/pipeline.odin\".data"
+        project: ""
+        query: input: ""
+        cursor: 0x2f2d
+        mark: 0x2f2d
       }
       text:
       {
         selected
-        expression: "file:\"/home/anthony/Code/Astro2/src/shape_generator.odin\".data"
-        project: ""
-        query: input: ""
-        cursor: 0x41b
-        mark: 0x41b
-      }
-      text:
-      {
-        expression: "file:\"/home/anthony/Code/Astro2/game/src/ocean.odin\".data"
-        project: ""
-        query: input: ""
-        cursor: 0x4768
-        mark: 0x4768
-      }
-      text:
-      {
-        expression: "file:\"/home/anthony/Code/Astro2/src/audit.odin\".data"
+        expression: "file:\"/home/anthony/Code/Astro2/src/render.odin\".data"
         auto: 1
         project: ""
         query: input: ""
-        cursor: 0x360
-        mark: 0x360
+        cursor: 0x1d03
+        mark: 0x1d03
+        cursor_line: 1
+        cursor_column: 1
+        mark_line: 1
+        mark_column: 1
       }
+      disasm
     }
     0.354280:
     {
@@ -78,9 +74,10 @@ window:
       }
       0.408558:
       {
-        watch: expression: "query:call_stack"
+        selected
+        watch: selected expression: "query:call_stack"
         watch: expression: "query:threads"
-        watch: selected expression: "query:debug_infos"
+        watch: expression: "query:debug_infos"
         watch: expression: "query:breakpoints"
       }
     }
@@ -212,7 +209,7 @@ current_path: "/home/anthony/Code/Astro2"
 debug_info:
 {
   path: "/home/anthony/Code/Astro2/Astro.bin"
-  timestamp: 66233442369401
+  timestamp: 66233964298273
   project: ""
 }
 debug_info:
@@ -230,19 +227,19 @@ debug_info:
 debug_info:
 {
   path: "/lib/x86_64-linux-gnu/libm.so.6"
-  timestamp: 66230193584000
+  timestamp: 66232657760000
   project: ""
 }
 debug_info:
 {
   path: "/lib/x86_64-linux-gnu/libc.so.6"
-  timestamp: 66230193584000
+  timestamp: 66232657760000
   project: ""
 }
 debug_info:
 {
   path: "/lib64/ld-linux-x86-64.so.2"
-  timestamp: 66230193584000
+  timestamp: 66232657760000
   project: ""
 }
 debug_info:
@@ -302,7 +299,7 @@ debug_info:
 debug_info:
 {
   path: "/lib/x86_64-linux-gnu/libXi.so.6"
-  timestamp: 66146038682000
+  timestamp: 66233190749000
   project: ""
 }
 debug_info:
@@ -314,7 +311,7 @@ debug_info:
 debug_info:
 {
   path: "/lib/x86_64-linux-gnu/libXrender.so.1"
-  timestamp: 66146038702000
+  timestamp: 66231826461000
   project: ""
 }
 debug_info:
@@ -362,7 +359,7 @@ debug_info:
 debug_info:
 {
   path: "/lib/x86_64-linux-gnu/libzstd.so.1"
-  timestamp: 66156968875000
+  timestamp: 66232880617000
   project: ""
 }
 debug_info:
@@ -422,7 +419,7 @@ debug_info:
 debug_info:
 {
   path: "/lib/x86_64-linux-gnu/libexpat.so.1"
-  timestamp: 66226163148000
+  timestamp: 66233088353000
   project: ""
 }
 debug_info:
@@ -464,7 +461,7 @@ debug_info:
 debug_info:
 {
   path: "/lib/x86_64-linux-gnu/libicuuc.so.74"
-  timestamp: 66156968873000
+  timestamp: 66232947451000
   project: ""
 }
 debug_info:
@@ -476,7 +473,7 @@ debug_info:
 debug_info:
 {
   path: "/lib/x86_64-linux-gnu/libicudata.so.74"
-  timestamp: 66156968873000
+  timestamp: 66232947451000
   project: ""
 }
 debug_info:
@@ -500,7 +497,7 @@ debug_info:
 debug_info:
 {
   path: "/lib/x86_64-linux-gnu/libelf.so.1"
-  timestamp: 66176782321000
+  timestamp: 66231939356000
   project: ""
 }
 debug_info:
