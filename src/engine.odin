@@ -71,8 +71,6 @@ Engine::struct {
     default_sampler_nearest: vk.Sampler,
     single_image_layout: Descriptor_Layout,
     samplers: Engine_Samplers,
-    default_material_data: Material_Instance,
-    metal_rough_material: Metallic_Roughness,
     scene_layout: Descriptor_Layout,
 
     main_draw_context: Draw_Context,
@@ -113,15 +111,6 @@ Engine_Globals :: struct {
 
     auditor: ^Audit_Context,
 
-}
-
-Frame_Data :: struct {
-    command_pool: vk.CommandPool,
-    main_command_buffer : vk.CommandBuffer,
-    swapchain_semaphore: vk.Semaphore,
-    render_fence: vk.Fence,
-    deletion_queue: Deletion_Queue,
-    frame_descriptors: Descriptor_Allocator,
 }
 
 GPU_Scene_Data :: struct {
@@ -476,25 +465,11 @@ engine_build_pipelines :: proc(self: ^Engine) -> (ok: bool) {
     if !has_vertex || !has_fragment {
         return false
     }
-    material_pipelines := material_shader_rebuild_pipelines(
-        &self.metal_rough_material.shader,
-        self,
-        vertex.spirv_bytes,
-        fragment.spirv_bytes,
-    ) or_return
-    defer if !ok {
-        vk.DestroyPipeline(self.vk_device, material_pipelines.opaque.pipeline, nil)
-        vk.DestroyPipeline(self.vk_device, material_pipelines.transparent.pipeline, nil)
-    }
-
+  
     check(vk.DeviceWaitIdle(self.vk_device)) or_return
 
     old_background := self.background_effect.pipeline
-    old_opaque := self.metal_rough_material.shader.opaque_pipeline.pipeline
-    old_transparent := self.metal_rough_material.shader.transparent_pipeline.pipeline
 
-    self.metal_rough_material.shader.opaque_pipeline = material_pipelines.opaque
-    self.metal_rough_material.shader.transparent_pipeline = material_pipelines.transparent
 
     return true
 }
@@ -504,8 +479,6 @@ engine_init_pipelines :: proc(self: ^Engine) -> (ok: bool) {
 
     log.debugf("---Background Pipelines")
     engine_init_background_pipelines(self) or_return
-    log.debugf("---Metalic Pipelines")
-    metallic_roughness_build_pipeline(&self.metal_rough_material, self) or_return
 
 
     return true
@@ -525,10 +498,6 @@ engine_init_descriptors:: proc(self: ^Engine) -> (ok:bool) {
     descriptor_layout_build(&self.single_image_layout) or_return
     deletion_queue_push(&self.main_deletion_queue, self.single_image_layout)
 
-    for &frame in self.renderer.frames {
-        descriptor_allocator_init(&frame.frame_descriptors, self.vk_device, 1000, {&self.scene_layout})
-    }
-
     return true
 }
 
@@ -538,7 +507,6 @@ engine_cleanup :: proc(self: ^Engine) {
         return
     }
     ensure(vk.DeviceWaitIdle(self.vk_device) == .SUCCESS)
-    metallic_roughness_clear_resources(self.metal_rough_material)
 
     shader_manager_deinit(&self.shader_manager)
     for &mesh in self.scene.meshes {
@@ -552,7 +520,6 @@ engine_cleanup :: proc(self: ^Engine) {
 
     game_manager_deinit(&self.game_manager, self)
     for &frame in self.renderer.frames {
-        descriptor_allocator_destroy(&frame.frame_descriptors)
         vk.DestroyCommandPool(self.vk_device, frame.command_pool, nil)
 
         vk.DestroyFence(self.vk_device, frame.render_fence, nil)

@@ -6,9 +6,6 @@ import "core:strings"
 import "vendor:cgltf"
 import "core:log"
 
-Material :: struct {
-    data: Material_Instance,
-}
 Geo_Surface :: struct {
     start_index: u32,
     count: u32,

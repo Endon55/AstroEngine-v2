@@ -41,7 +41,6 @@ Scene :: struct {
     material_for_node: [dynamic] u32,
     name_for_node: [dynamic] u32,
     node_names: [dynamic] string,
-    materials: [dynamic] Material_Instance,
 
     meshes: Mesh_Asset_List,
 
@@ -59,7 +58,6 @@ scene_init :: proc(scene: ^Scene, allocator := context.allocator) {
     scene.material_for_node = make([dynamic]u32)
     scene.name_for_node = make([dynamic]u32)
     scene.node_names = make([dynamic]string)
-    scene.materials = make([dynamic]Material_Instance)
     scene.meshes = make([dynamic]Mesh_Asset)
 }
 
@@ -174,7 +172,6 @@ scene_deinit :: proc(scene: ^Scene, allocator := context.allocator) {
     }
     delete(scene.name_for_node)
     delete(scene.node_names)
-    delete(scene.materials)
     delete(scene.meshes)
 }
 

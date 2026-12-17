@@ -18,6 +18,8 @@ import spirv "libs:spirv-reflect"
 // v3 uses filename-aware stages, SPIR-V 1.4, and preserved entry-point names.
 SHADER_CACHE_VERSION :: "v3"
 
+MAX_SHADER_STAGES :: #config(MAX_SHADER_STAGES, 8)
+
 Shader :: struct {
     name: string,
     compiled_path: string,

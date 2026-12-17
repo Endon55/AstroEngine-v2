@@ -7,7 +7,6 @@ import "core:os"
 import vk "vendor:vulkan"
 
 
-MAX_SHADER_STAGES :: #config(MAX_SHADER_STAGES, 8)
 
 
 Pipeline_Builder :: struct {

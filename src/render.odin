@@ -14,6 +14,14 @@ import im_vk "libs:imgui/backends/vulkan"
 
 RENDER_CALLBACK_FUNC :: #type proc(engine: ^Engine, render_ctx: ^Render_Context)
 
+Frame_Data :: struct {
+    command_pool: vk.CommandPool,
+    main_command_buffer : vk.CommandBuffer,
+    swapchain_semaphore: vk.Semaphore,
+    render_fence: vk.Fence,
+    deletion_queue: Deletion_Queue,
+}
+
 Render_Stage :: enum {
     COMPUTE,
     // SHADOW_PASS,
@@ -94,7 +102,6 @@ renderer_render :: proc(self:^Renderer, engine:^Engine) -> (ok:bool) {
     check(vk.ResetFences(engine.vk_device, 1, &frame.render_fence)) or_return
 
     deletion_queue_flush(&frame.deletion_queue)
-    descriptor_allocator_clear(&frame.frame_descriptors)
 
     swapchain_image_index: u32 = ---
     result := vk.AcquireNextImageKHR(engine.vk_device, self.vk_swapchain, 1e9, frame.swapchain_semaphore, 0, &swapchain_image_index,)

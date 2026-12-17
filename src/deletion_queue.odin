@@ -48,8 +48,6 @@ Resource :: union {
 
     ^Heap,
 
-    Metallic_Roughness,
-    Material_Shader,
     Raw_Memory,
 
 }
@@ -132,10 +130,6 @@ delete_resource ::proc(device:vk.Device, resource:^Resource_Loc) {
         descriptor_layout_destroy(res)
     case Pipeline_Layout:
         pipeline_layout_destroy(res)
-    case Metallic_Roughness:
-        metallic_roughness_clear_resources(res)
-    case Material_Shader:
-        material_shader_clear_resources(res)
     case Raw_Memory:
         free(res.ptr, res.allocator)
     case Shader_Pipeline:
