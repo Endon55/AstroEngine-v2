@@ -1,7 +1,5 @@
 package astro
 
-import "core:math"
-import la "core:math/linalg"
 import "core:log"
 
 import vk "vendor:vulkan"
@@ -86,7 +84,8 @@ Render_Context :: struct {
     cmd: vk.CommandBuffer, 
     frame: ^Frame_Data,
     swapchain_view: vk.ImageView,
-    
+    draw_image: ^Allocated_Image,
+    depth_image: ^Allocated_Image,
 
 }
 renderer_render :: proc(self:^Renderer, engine:^Engine) -> (ok:bool) {
@@ -94,6 +93,7 @@ renderer_render :: proc(self:^Renderer, engine:^Engine) -> (ok:bool) {
     if !self.callbacks_sorted && len(self.callbacks) > 0 {
         renderer_sort_callbacks(self)
     }
+    self.iterator_index = 0
     self.ctx.frame = get_current_frame(self)
     frame:= self.ctx.frame
 
@@ -310,7 +310,7 @@ renderer_render_opaque:: proc(self:^Renderer, engine:^Engine, ctx:^Render_Contex
             float32={0.0,0.0,0.0,0.0}
         }
     } 
-    color_attachment := attachment_info(self.draw_image.image_view, &color, .COLOR_ATTACHMENT_OPTIMAL)
+    color_attachment := attachment_info(self.draw_image.image_view, nil, .COLOR_ATTACHMENT_OPTIMAL)
     depth_attachment := depth_attachment_info(self.depth_image.image_view, .DEPTH_ATTACHMENT_OPTIMAL)
 
     render_info := rendering_info(self.draw_extent, &color_attachment, &depth_attachment)
@@ -388,6 +388,9 @@ renderer_init :: proc(self:^Renderer, engine:^Engine) ->(ok:bool) {
     init_command_pools(self) or_return
     log.debugf("Initializing Sync Structures")
     init_sync_structures(self) or_return
+
+    self.ctx.draw_image = &self.draw_image
+    self.ctx.depth_image = &self.draw_image
 
     return true
 }

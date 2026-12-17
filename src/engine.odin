@@ -441,6 +441,9 @@ engine_cleanup :: proc(self: ^Engine) {
 
         deletion_queue_destroy(&frame.deletion_queue)
     }
+
+    renderer_deinit(&self.renderer)
+
     memory_manager_deinit(&self.memory_manager) 
     deletion_queue_destroy(&self.main_deletion_queue)
     destroy_swapchain(&self.renderer)

@@ -9,7 +9,6 @@ window:
   {
     0.645720:
     {
-      selected
       text:
       {
         expression: "file:\"/home/anthony/Code/Astro2/src/memory_manager.odin\".data"
@@ -37,12 +36,12 @@ window:
       text:
       {
         selected
-        expression: "file:\"/home/anthony/Code/Astro2/src/render.odin\".data"
+        expression: "file:\"/home/anthony/Code/Astro2/src/uniforms.odin\".data"
         auto: 1
         project: ""
         query: input: ""
-        cursor: 0x3785
-        mark: 0x3785
+        cursor: 0x1183
+        mark: 0x1183
         cursor_line: 1
         cursor_column: 1
         mark_line: 1
@@ -53,9 +52,9 @@ window:
     {
       0.591442:
       {
+        selected
         watch:
         {
-          selected
           expression: ""
           watch_expression:
           {
@@ -70,7 +69,7 @@ window:
         }
         watch: expression: "query:breakpoints"
         watch: expression: "query:thread_locals"
-        watch: expression: "query:locals"
+        watch: selected expression: "query:locals"
       }
       0.408558:
       {
@@ -205,10 +204,16 @@ keybindings:
   { toggle_dev_menu d ctrl shift alt }
 }
 current_path: "/home/anthony/Code/Astro2"
+breakpoint:
+{
+  project: ""
+  source_location: "src/render.odin:245:1"
+  hit_count: 2
+}
 debug_info:
 {
   path: "/home/anthony/Code/Astro2/Astro.bin"
-  timestamp: 66233968025597
+  timestamp: 66233975547308
   project: ""
 }
 debug_info:
@@ -533,5 +538,11 @@ debug_info:
 {
   path: "/lib/x86_64-linux-gnu/libVkLayer_MESA_device_select.so"
   timestamp: 66229325047000
+  project: ""
+}
+debug_info:
+{
+  path: "/home/anthony/Code/Astro2/game/tmp/0.so"
+  timestamp: 66233975722720
   project: ""
 }
