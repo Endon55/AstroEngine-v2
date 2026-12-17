@@ -44,7 +44,6 @@ Renderer :: struct {
     rendering:b32,
     stage:Render_Stage, 
 
-
     draw_image: Allocated_Image,
     depth_image: Allocated_Image,
     window: glfw.WindowHandle,
@@ -226,6 +225,7 @@ renderer_render :: proc(self:^Renderer, engine:^Engine) -> (ok:bool) {
     // POST_PROCESS,
 
 
+    self.rendering = false
     return true
 }
 
@@ -258,9 +258,6 @@ renderer_render_custom :: proc(pass: Pass, self:^Renderer, engine:^Engine, rende
     }
     return true
 }
-
-
-
 
 @(private="file")
 renderer_render_compute :: proc(self:^Renderer, engine:^Engine, render_ctx:^Render_Context) ->(ok:bool){
@@ -566,6 +563,32 @@ init_sync_structures :: proc(self: ^Renderer) -> (ok: bool){
 
     check(vk.CreateFence(GLOBALS.vk_device, &fence_create_info, nil, &self.imm_fence)) or_return
     deletion_queue_push(GLOBALS.main_deletion_queue, self.imm_fence)
+
+    return true
+}
+
+
+render_immediate_submit :: proc(self:^Engine, data: $T, 
+    fn: proc(engine: ^Engine, cmd: vk.CommandBuffer, data: T),) -> (ok: bool,) {
+
+    check(vk.ResetFences(self.vk_device, 1, &self.renderer.imm_fence)) or_return
+    check(vk.ResetCommandBuffer(self.renderer.imm_command_buffer, {})) or_return
+
+    cmd := self.renderer.imm_command_buffer
+
+    cmd_begin_info := command_buffer_begin_info({.ONE_TIME_SUBMIT})
+
+    check(vk.BeginCommandBuffer(cmd, &cmd_begin_info)) or_return
+
+    fn(self, cmd, data)
+
+    check(vk.EndCommandBuffer(cmd)) or_return
+
+    cmd_info := command_buffer_submit_info(cmd)
+    submit_info := submit_info(&cmd_info, nil, nil)
+
+    check(vk.QueueSubmit2(self.renderer.graphics_queue, 1, &submit_info, self.renderer.imm_fence)) or_return
+    check(vk.WaitForFences(self.vk_device, 1,  &self.renderer.imm_fence, true, 9999999999)) or_return
 
     return true
 }

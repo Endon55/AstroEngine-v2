@@ -101,7 +101,7 @@ create_image_from_data :: proc(self: ^Engine, data: rawptr, size: vk.Extent3D, f
         size          = size,
     }
 
-    engine_immediate_submit(
+    render_immediate_submit(
         self,
         copy_data,
         proc(engine: ^Engine, cmd: vk.CommandBuffer, data: Copy_Image_Data) {

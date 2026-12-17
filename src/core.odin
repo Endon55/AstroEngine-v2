@@ -140,7 +140,7 @@ upload_mesh :: proc(self: ^Engine, indices: []u32, vertices: []Vertex,) -> (
         index_buffer_size = index_buffer_size,
     }
 
-    engine_immediate_submit(self, copy_data, proc(engine: ^Engine, cmd: vk.CommandBuffer, data: Copy_Data) {
+    render_immediate_submit(self, copy_data, proc(engine: ^Engine, cmd: vk.CommandBuffer, data: Copy_Data) {
         vertex_copy := vk.BufferCopy {
             srcOffset = 0,
             dstOffset = 0,

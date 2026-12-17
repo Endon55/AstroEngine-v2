@@ -41,8 +41,8 @@ window:
         auto: 1
         project: ""
         query: input: ""
-        cursor: 0x37a5
-        mark: 0x37a5
+        cursor: 0x3785
+        mark: 0x3785
         cursor_line: 1
         cursor_column: 1
         mark_line: 1

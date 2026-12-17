@@ -374,3 +374,206 @@ engine_init :: proc(self: ^Engine) -> (ok: bool) {
 }
 
 
+engine_init_vulkan :: proc(self: ^Engine) -> (ok: bool){
+
+    ta := context.temp_allocator
+    runtime.DEFAULT_TEMP_ALLOCATOR_TEMP_GUARD()
+    
+    features:= Vulkan_Feature_Requirements {
+        device_features_descriptor_buffers = {
+            sType = .PHYSICAL_DEVICE_DESCRIPTOR_BUFFER_FEATURES_EXT,
+            descriptorBuffer = true,
+            descriptorBufferPushDescriptors = true,
+            
+        },
+        device_features = {
+            fillModeNonSolid = true,
+            shaderSampledImageArrayDynamicIndexing = true,
+        },
+        device_features_11 = {
+            sType = .PHYSICAL_DEVICE_VULKAN_1_1_FEATURES,
+            shaderDrawParameters = true,
+        },
+        device_features_12 = {
+            sType = .PHYSICAL_DEVICE_VULKAN_1_2_FEATURES,
+            bufferDeviceAddress = true,
+            descriptorIndexing = true,
+            runtimeDescriptorArray = true,
+            vulkanMemoryModelAvailabilityVisibilityChains = false,
+            descriptorBindingPartiallyBound = true,
+            shaderSampledImageArrayNonUniformIndexing = true,
+            uniformBufferStandardLayout = true,
+        },
+        device_features_13 = {
+            sType =.PHYSICAL_DEVICE_VULKAN_1_3_FEATURES,
+            dynamicRendering = true,
+            synchronization2 = true,
+        },
+        device_features_dynamic_state_3 = {
+            sType = .PHYSICAL_DEVICE_EXTENDED_DYNAMIC_STATE_3_FEATURES_EXT,
+            extendedDynamicState3PolygonMode = true,
+        }
+    }
+    features.device_extensions = make([dynamic]cstring, context.allocator)
+    append(&features.device_extensions,
+        vk.KHR_SWAPCHAIN_EXTENSION_NAME,
+        vk.KHR_PIPELINE_LIBRARY_EXTENSION_NAME,
+        vk.EXT_GRAPHICS_PIPELINE_LIBRARY_EXTENSION_NAME,
+        vk.EXT_DESCRIPTOR_BUFFER_EXTENSION_NAME,
+        vk.EXT_EXTENDED_DYNAMIC_STATE_3_EXTENSION_NAME,
+        vk.KHR_UNIFORM_BUFFER_STANDARD_LAYOUT_EXTENSION_NAME,
+        )
+    log.debugf("---Creating Instance")
+    create_vk_instance(&self.vk_context, features, self) or_return
+    self.vk_instance = self.vk_context.vk_instance
+    check(glfw.CreateWindowSurface(self.vk_instance, self.window, self.vk_context.allocation_callbacks , &self.vk_surface),) or_return
+
+    defer if !ok {
+        vk.DestroySurfaceKHR(self.vk_instance, self.vk_surface, nil)
+    }
+
+    log.debugf("---Selecting Physical Device")
+    select_vk_physical_device(&self.vk_context, self.vk_surface) or_return
+    log.debugf("---Creating Logical Device")
+    create_vk_logical_device(&self.vk_context) or_return
+
+    self.vk_physical_device = self.vk_context.physical_device.vk_physical_device
+    self.vk_device = self.vk_context.vk_device
+    
+    log.debugf("Setting up deletion queue and allocators")
+    deletion_queue_init(&self.main_deletion_queue, self.vk_device)
+
+    return true 
+}
+
+
+engine_init_background_pipelines :: proc(self: ^Engine) -> (ok: bool) {
+
+    sky, has_sky := shader_manager_get_shader(&self.shader_manager, "engine/background.comp")
+    if !has_sky {
+        return false
+    }
+    renderer:= &self.renderer
+
+    self.background_effect = Compute_Effect {
+        name = "Sky",
+        data = {},
+    }
+    builder: Compute_Pipeline_Builder
+    compute_pipeline_builder_init(&builder, &self.memory_manager, self.vk_device)
+    compute_pipeline_builder_set_shader(&builder, sky)
+    alloc_info := memory_manager_register_texture(renderer.draw_image) or_return
+    pipeline_builder_bind_image(&builder, alloc_info, "background")
+    pipeline_builder_bind_push_constants(&builder, &self.background_effect.data, {.COMPUTE})
+    self.background_effect.pipeline = compute_pipeline_builder_build(&builder, self) or_return
+
+    return true
+}
+
+engine_build_pipelines :: proc(self: ^Engine) -> (ok: bool) {
+
+    vertex, has_vertex := shader_manager_get_shader(&self.shader_manager, "engine/mesh.vert")
+    fragment, has_fragment := shader_manager_get_shader(&self.shader_manager, "engine/mesh.frag")
+    if !has_vertex || !has_fragment {
+        return false
+    }
+    material_pipelines := material_shader_rebuild_pipelines(
+        &self.metal_rough_material.shader,
+        self,
+        vertex.spirv_bytes,
+        fragment.spirv_bytes,
+    ) or_return
+    defer if !ok {
+        vk.DestroyPipeline(self.vk_device, material_pipelines.opaque.pipeline, nil)
+        vk.DestroyPipeline(self.vk_device, material_pipelines.transparent.pipeline, nil)
+    }
+
+    check(vk.DeviceWaitIdle(self.vk_device)) or_return
+
+    old_background := self.background_effect.pipeline
+    old_opaque := self.metal_rough_material.shader.opaque_pipeline.pipeline
+    old_transparent := self.metal_rough_material.shader.transparent_pipeline.pipeline
+
+    self.metal_rough_material.shader.opaque_pipeline = material_pipelines.opaque
+    self.metal_rough_material.shader.transparent_pipeline = material_pipelines.transparent
+
+    return true
+}
+
+
+engine_init_pipelines :: proc(self: ^Engine) -> (ok: bool) { 
+
+    log.debugf("---Background Pipelines")
+    engine_init_background_pipelines(self) or_return
+    log.debugf("---Metalic Pipelines")
+    metallic_roughness_build_pipeline(&self.metal_rough_material, self) or_return
+
+
+    return true
+}
+
+engine_init_descriptors:: proc(self: ^Engine) -> (ok:bool) {
+    // Pools size themselves from the layouts they allocate, so there is no ratio table to maintain.
+    descriptor_allocator_init(&self.global_descriptor_allocator, self.vk_device, 64)
+
+    descriptor_layout_init(&self.scene_layout, self.vk_device, "Scene Data")
+    descriptor_layout_add(&self.scene_layout, 0, .UNIFORM_BUFFER, {.VERTEX, .FRAGMENT})
+    descriptor_layout_build(&self.scene_layout) or_return
+    deletion_queue_push(&self.main_deletion_queue, self.scene_layout)
+
+    descriptor_layout_init(&self.single_image_layout, self.vk_device, "Single Image")
+    descriptor_layout_add(&self.single_image_layout, 0, .COMBINED_IMAGE_SAMPLER, {.FRAGMENT})
+    descriptor_layout_build(&self.single_image_layout) or_return
+    deletion_queue_push(&self.main_deletion_queue, self.single_image_layout)
+
+    for &frame in self.renderer.frames {
+        descriptor_allocator_init(&frame.frame_descriptors, self.vk_device, 1000, {&self.scene_layout})
+    }
+
+    return true
+}
+
+
+engine_cleanup :: proc(self: ^Engine) {
+    if !self.is_initialized {
+        return
+    }
+    ensure(vk.DeviceWaitIdle(self.vk_device) == .SUCCESS)
+    metallic_roughness_clear_resources(self.metal_rough_material)
+
+    shader_manager_deinit(&self.shader_manager)
+    for &mesh in self.scene.meshes {
+        destroy_buffer(mesh.mesh_buffers.index_buffer)
+        destroy_buffer(mesh.mesh_buffers.vertex_buffer)
+    }
+    destroy_mesh_assets(&self.scene.meshes)
+    scene_deinit(&self.scene)
+    delete(self.main_draw_context.opaque_surfaces)
+    delete(self.name_for_node)
+
+    game_manager_deinit(&self.game_manager, self)
+    for &frame in self.renderer.frames {
+        descriptor_allocator_destroy(&frame.frame_descriptors)
+        vk.DestroyCommandPool(self.vk_device, frame.command_pool, nil)
+
+        vk.DestroyFence(self.vk_device, frame.render_fence, nil)
+        vk.DestroySemaphore(self.vk_device, frame.swapchain_semaphore, nil)
+
+        deletion_queue_destroy(&frame.deletion_queue)
+    }
+    memory_manager_deinit(&self.memory_manager) 
+    deletion_queue_destroy(&self.main_deletion_queue)
+    descriptor_allocator_destroy(&self.global_descriptor_allocator)
+    destroy_swapchain(&self.renderer)
+
+    vk.DestroySurfaceKHR(self.vk_instance, self.vk_surface, nil)
+    destroy_device(&self.vk_context)
+
+    destroy_physical_device(&self.vk_context.physical_device)
+    destroy_instance(&self.vk_context)
+
+    destroy_window(self.window)
+    audit_free(&self.auditor)
+}
+
+
