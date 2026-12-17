@@ -9,18 +9,6 @@ import vk "vendor:vulkan"
 
 MAX_SHADER_STAGES :: #config(MAX_SHADER_STAGES, 8)
 
-Pipeline_Instance_Type :: enum {
-    STANDARD,
-    CUSTOM,
-}
-
-Pipeline_Instance :: struct {
-    id: u32, 
-    type: Pipeline_Instance_Type, 
-    
-}
-
-
 
 Pipeline_Builder :: struct {
         shader_stages:           [dynamic; MAX_SHADER_STAGES]vk.PipelineShaderStageCreateInfo,
@@ -259,62 +247,5 @@ pipeline_builder_disable_depth_test :: proc(self: ^Pipeline_Builder) {
     self.depth_stencil.minDepthBounds = 0.0
     self.depth_stencil.maxDepthBounds = 1.0
 }
-
-load_shader_module :: proc(device: vk.Device, file_path: string,) -> (shader: vk.ShaderModule, ok: bool,)#optional_ok {
-    runtime.DEFAULT_TEMP_ALLOCATOR_TEMP_GUARD()
-    code, code_err := os.read_entire_file(file_path, context.temp_allocator)
-    if code_err != nil {
-        log.errorf("Failed to laod shader file [%s]: %#v", file_path, code_err)
-        return
-    }
-    return create_shader_module(device, code)
-}
-
-// Builds a compute pipeline after checking the shader's descriptor bindings against `layout`.
-compute_pipeline_create :: proc(device: vk.Device, layout: ^Pipeline_Layout, spirv: []byte, shader_name: string) -> (pipeline: vk.Pipeline, ok: bool) {
-    pipeline_layout_validate_shader(layout, spirv, shader_name) or_return
-
-    shader := create_shader_module(device, spirv) or_return
-    defer vk.DestroyShaderModule(device, shader, nil)
-
-    pipeline_create_info := vk.ComputePipelineCreateInfo {
-        sType = .COMPUTE_PIPELINE_CREATE_INFO,
-        layout = layout.handle,
-        stage = pipeline_shader_stage_create_info({.COMPUTE}, shader, "main"),
-    }
-
-    check(vk.CreateComputePipelines(device, 0, 1, &pipeline_create_info, nil, &pipeline), "Failed to create compute pipeline") or_return
-    return pipeline, true
-}
-
-create_shader_pipeline_compute :: proc(self: ^Engine, shader_name:string, layout: ^Pipeline_Layout, register_for_cleanup := true, loc:= #caller_location) -> (pipeline: vk.Pipeline, ok: bool) #optional_ok {
-
-    shader_asset, found := shader_manager_get_shader(&self.shader_manager, shader_name, loc)
-    if !found {
-        log.warnf("Compute shader couldn't be found: %v", shader_name)
-        return pipeline, false
-    }
-
-    pipeline = compute_pipeline_create(self.vk_device, layout, shader_asset.spirv_bytes, shader_name) or_return
-
-    if register_for_cleanup {
-        deletion_queue_push(&self.main_deletion_queue, pipeline)
-    }
-
-    return pipeline, true
-}
-
-create_shader_module :: proc(device: vk.Device, code: []byte,) -> (shader: vk.ShaderModule, ok: bool) #optional_ok {
-    create_info := vk.ShaderModuleCreateInfo {
-        sType = .SHADER_MODULE_CREATE_INFO,
-        codeSize = len(code),
-        pCode = cast(^u32)raw_data(code),
-    }
-
-    check(vk.CreateShaderModule(device, &create_info, nil, &shader), "Failed to create Shader Module",) or_return
-
-    return shader, true
-}
-
 
 

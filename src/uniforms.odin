@@ -876,7 +876,7 @@ compute_pipeline_builder_build_all :: proc(self: ^Compute_Pipeline_Builder, engi
     pipeline_alloc_set_memory(&owner)
     pipeline_write_resources(&owner) or_return
 
-    module := shader_get_module(self.vk_device, engine, &self.shaders.compute) or_return
+    module := shader_get_module(&self.shaders.compute) or_return
     pipelines = make(map[string]Shader_Pipeline)
     for entry_point in selected {
         
@@ -1015,7 +1015,7 @@ graphics_pipeline_builder_build :: proc(self: ^Graphics_Pipeline_Builder, engine
             log.errorf("Unsupported graphics shader stage: %v", stage.stage)
             return pipeline, false
         }
-        module, module_ok := shader_get_module(self.vk_device, engine, shader)
+        module, module_ok := shader_get_module(shader)
         if !module_ok {
             log.errorf("Failed to create shader module for %v", shader.name)
             return pipeline, false

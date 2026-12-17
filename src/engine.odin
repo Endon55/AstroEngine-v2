@@ -59,7 +59,6 @@ Engine::struct {
 
     master_layout: vk.PipelineLayout,
 
-    background_layout: Pipeline_Layout,
     background_effect: Compute_Effect,
     current_background_effect: Compute_Effect_Kind,
     global_descriptor_allocator: Descriptor_Allocator,

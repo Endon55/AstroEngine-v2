@@ -790,10 +790,23 @@ shader_manager_deinit :: proc(self: ^Shader_Manager) {
     delete(self.shaders)
 }
 
-shader_get_module :: proc(vk_device: vk.Device, engine: ^Engine, shader:^Shader) -> (module: vk.ShaderModule, ok: bool) {
+create_shader_module :: proc(code: []byte,) -> (shader: vk.ShaderModule, ok: bool) #optional_ok {
+    create_info := vk.ShaderModuleCreateInfo {
+        sType = .SHADER_MODULE_CREATE_INFO,
+        codeSize = len(code),
+        pCode = cast(^u32)raw_data(code),
+    }
+
+    check(vk.CreateShaderModule(GLOBALS.vk_device, &create_info, nil, &shader), "Failed to create Shader Module",) or_return
+
+    return shader, true
+}
+
+
+shader_get_module :: proc(shader:^Shader) -> (module: vk.ShaderModule, ok: bool) {
     if shader.module == bits.U64_MAX {
-        shader.module, ok = create_shader_module(vk_device, shader.spirv_bytes)
-        deletion_queue_push(&engine.main_deletion_queue, shader.module)
+        shader.module, ok = create_shader_module(shader.spirv_bytes)
+        deletion_queue_push(GLOBALS.main_deletion_queue, shader.module)
         if !ok {
             log.errorf("Failed to create the shader module: %v", shader.name)
             return module, false

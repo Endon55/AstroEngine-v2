@@ -186,10 +186,10 @@ material_shader_build :: proc(
 
     material_shader_validate(self, config.vertex_shader, config.fragment_shader) or_return
 
-    vertex_shader := create_shader_module(engine.vk_device, config.vertex_shader) or_return
+    vertex_shader := create_shader_module(config.vertex_shader) or_return
     defer vk.DestroyShaderModule(engine.vk_device, vertex_shader, nil)
 
-    fragment_shader := create_shader_module(engine.vk_device, config.fragment_shader) or_return
+    fragment_shader := create_shader_module(config.fragment_shader) or_return
     defer vk.DestroyShaderModule(engine.vk_device, fragment_shader, nil)
 
     self.device = engine.vk_device
@@ -222,9 +222,9 @@ material_shader_rebuild_pipelines :: proc(
     vertex_code, fragment_code: []byte,
 ) -> (pipelines: Material_Shader_Pipelines, ok: bool) {
     material_shader_validate(self, vertex_code, fragment_code) or_return
-    vertex_shader := create_shader_module(engine.vk_device, vertex_code) or_return
+    vertex_shader := create_shader_module(vertex_code) or_return
     defer vk.DestroyShaderModule(engine.vk_device, vertex_shader, nil)
-    fragment_shader := create_shader_module(engine.vk_device, fragment_code) or_return
+    fragment_shader := create_shader_module(fragment_code) or_return
     defer vk.DestroyShaderModule(engine.vk_device, fragment_shader, nil)
     return material_shader_create_pipelines(self, engine, vertex_shader, fragment_shader)
 }
