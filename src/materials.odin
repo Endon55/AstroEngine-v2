@@ -244,9 +244,9 @@ material_shader_create_pipelines :: proc(
     pipeline_builder_enable_depth_test(&pipeline_builder, true, .GREATER_OR_EQUAL)
 
     pipeline_builder_set_color_attachment_format(
-        &pipeline_builder, engine.draw_image.image_format)
+        &pipeline_builder, GLOBALS.renderer.draw_image.image_format)
     pipeline_builder_set_depth_attachment_format(
-        &pipeline_builder, engine.depth_image.image_format)
+        &pipeline_builder, GLOBALS.renderer.depth_image.image_format)
 
     pipeline_builder.pipeline_layout = self.layout.handle
 

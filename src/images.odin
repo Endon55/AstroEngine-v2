@@ -33,10 +33,10 @@ is_depth_format :: proc(format: vk.Format) -> bool {
 }
 
 @(require_results)
-create_image_default :: proc(self: ^Engine, size: vk.Extent3D, format: vk.Format, usage: vk.ImageUsageFlags, mipmapped := false, layers: u32 = 1, alloc_flags:vma.AllocationCreateInfo = {usage = .GPU_ONLY, requiredFlags={.DEVICE_LOCAL}},) -> (new_image: Allocated_Image, ok: bool,) {
+create_image_default :: proc(size: vk.Extent3D, format: vk.Format, usage: vk.ImageUsageFlags, mipmapped := false, layers: u32 = 1, alloc_flags:vma.AllocationCreateInfo = {usage = .GPU_ONLY, requiredFlags={.DEVICE_LOCAL}},) -> (new_image: Allocated_Image, ok: bool,) {
 
-    new_image.allocator = self.vma_allocator
-    new_image.device = self.vk_device
+    new_image.allocator = GLOBALS.vma_allocator^
+    new_image.device = GLOBALS.vk_device
     new_image.image_format = format
     new_image.image_extent = size
 
@@ -45,9 +45,9 @@ create_image_default :: proc(self: ^Engine, size: vk.Extent3D, format: vk.Format
         img_info.mipLevels = 
         u32(math.floor(math.log2(max(f32(size.width), f32(size.height))))) + 1
     }
-    check(vma.CreateImage(self.vma_allocator, img_info, alloc_flags, &new_image.image, &new_image.allocation, nil)) or_return
+    check(vma.CreateImage(GLOBALS.vma_allocator^, img_info, alloc_flags, &new_image.image, &new_image.allocation, nil)) or_return
     defer if !ok {
-        vma.DestroyImage(self.vma_allocator, new_image.image, nil)
+        vma.DestroyImage(GLOBALS.vma_allocator^, new_image.image, nil)
     }
 
     aspect_flag := vk.ImageAspectFlags{.COLOR}
@@ -62,14 +62,14 @@ create_image_default :: proc(self: ^Engine, size: vk.Extent3D, format: vk.Format
     new_image.image_view_subresource = view_info.subresourceRange
     new_image.image_view_type = view_info.viewType
     new_image.image_sample_count = img_info.samples
-    check(vk.CreateImageView(self.vk_device, &view_info, nil, &new_image.image_view)) or_return
+    check(vk.CreateImageView(GLOBALS.vk_device, &view_info, nil, &new_image.image_view)) or_return
 
     defer if !ok {
-        vk.DestroyImageView(self.vk_device, new_image.image_view, nil)
+        vk.DestroyImageView(GLOBALS.vk_device, new_image.image_view, nil)
     }
 
     
-    deletion_queue_push(&self.main_deletion_queue, new_image)
+    deletion_queue_push(GLOBALS.main_deletion_queue, new_image)
 
     return new_image, true
 }
@@ -84,7 +84,7 @@ create_image_from_data :: proc(self: ^Engine, data: rawptr, size: vk.Extent3D, f
 
     usage := usage
     usage += {.TRANSFER_DST, .TRANSFER_SRC}
-    new_image = create_image_default(self, size, format, usage, mipmapped) or_return
+    new_image = create_image_default(size, format, usage, mipmapped) or_return
     defer if !ok {
       destroy_image(new_image)
     }

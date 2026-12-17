@@ -9,6 +9,7 @@ window:
   {
     0.645720:
     {
+      selected
       text:
       {
         expression: "file:\"/home/anthony/Code/Astro2/src/memory_manager.odin\".data"
@@ -40,14 +41,13 @@ window:
         auto: 1
         project: ""
         query: input: ""
-        cursor: 0x1d03
-        mark: 0x1d03
+        cursor: 0x37a5
+        mark: 0x37a5
         cursor_line: 1
         cursor_column: 1
         mark_line: 1
         mark_column: 1
       }
-      disasm
     }
     0.354280:
     {
@@ -74,7 +74,6 @@ window:
       }
       0.408558:
       {
-        selected
         watch: selected expression: "query:call_stack"
         watch: expression: "query:threads"
         watch: expression: "query:debug_infos"
@@ -209,7 +208,7 @@ current_path: "/home/anthony/Code/Astro2"
 debug_info:
 {
   path: "/home/anthony/Code/Astro2/Astro.bin"
-  timestamp: 66233964298273
+  timestamp: 66233968025597
   project: ""
 }
 debug_info:

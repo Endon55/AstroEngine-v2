@@ -27,7 +27,7 @@ ui_update :: proc(self: ^Engine) {
     im.End()
 
     if im.Begin("Background", nil, {.AlwaysAutoResize}) {
-        im.SliderFloat("Render scale", &self.render_scale, 0.3, 1.0)
+        im.SliderFloat("Render scale", &self.renderer.render_scale, 0.3, 1.0)
     }
     im.End()
 

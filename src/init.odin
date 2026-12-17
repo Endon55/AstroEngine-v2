@@ -13,18 +13,6 @@ import im_vk "libs:imgui/backends/vulkan"
 
 import vma "libs:vma"
 
-engine_resize_swapchain :: proc(self: ^Engine) -> (ok: bool) {
-    check(vk.DeviceWaitIdle(self.vk_device)) or_return
-
-    width, height := glfw.GetFramebufferSize(self.window)
-    self.window_extent = {u32(width), u32(height)}
-    // log.infof("Window Extent: %v", self.window_extent)
-    // log.infof("Draw Extent: %v", self.draw_extent)
-    engine_create_swapchain(self, self.window_extent) or_return
-
-    return true
-}
-
 engine_init_vulkan :: proc(self: ^Engine) -> (ok: bool){
 
     ta := context.temp_allocator
@@ -96,158 +84,14 @@ engine_init_vulkan :: proc(self: ^Engine) -> (ok: bool){
 
     return true 
 }
-engine_create_swapchain :: proc(self: ^Engine, extent: vk.Extent2D) -> (ok: bool) {
-
-    ta := context.temp_allocator
-    create_vk_swapchain(&self.vk_context.swapchain_context, extent.width, extent.height)
-
-    if self.vk_swapchain != {} {
-        engine_destroy_swapchain(self)
-    }
-
-    self.vk_swapchain = self.vk_context.swapchain_context.vk_swapchain
-    self.swapchain_extent = self.vk_context.swapchain_context.vk_extent
-    self.swapchain_format = self.vk_context.swapchain_context.vk_surface_format.format
-    swapchain_images, swapchain_images_err := swapchain_get_images(self.vk_context.swapchain_context)
-
-    if swapchain_images_err != false {
-        log.errorf("Failed to build swapchain images: %#v", swapchain_images_err)
-        return
-    }
-
-    swapchain_image_views, swapchain_image_views_err := swapchain_get_image_views(self.vk_context.swapchain_context, swapchain_images)
-
-    if swapchain_image_views_err != false {
-        log.errorf("Failed to build swapchain image views: %#v", swapchain_image_views_err)
-        return
-    }
-    self.swapchain_images = swapchain_images
-    self.swapchain_image_views = swapchain_image_views
-    
-    graphics_queue, graphics_queue_err := device_get_universal_queue(self.vk_context)
-    if graphics_queue_err != false {
-        log.errorf("Failed to get graphics queue: %#v", graphics_queue_err)
-    }
-
-    graphics_queue_family, graphics_queue_family_err := device_get_universal_queue_index(self.vk_context)
-    if graphics_queue_family_err != false {
-        log.errorf("Failed to get graphics queue family: %#v", graphics_queue_family_err)
-    }
-
-    self.graphics_queue = graphics_queue
-    self.graphics_queue_family = graphics_queue_family
-
-
-    self.swapchain_image_semaphores = make([]vk.Semaphore, len(self.swapchain_images))
-    defer if !ok {delete(self.swapchain_image_semaphores)}
-
-    semaphore_create_info := semaphore_create_info()
-    for &semaphore in self.swapchain_image_semaphores {
-        check(vk.CreateSemaphore( self.vk_device, &semaphore_create_info, nil, &semaphore)) or_return
-    }
-
-    return true
-}
-
-engine_destroy_swapchain :: proc(self: ^Engine) {
-    destroy_swapchain(self.vk_device, self.vk_swapchain, self.vk_context.allocation_callbacks)
-    swapchain_destroy_image_views(self.vk_context.swapchain_context, self.swapchain_image_views)
-
-    for semaphore in self.swapchain_image_semaphores {
-        vk.DestroySemaphore(self.vk_device, semaphore, nil)
-    }
-    delete(self.swapchain_image_semaphores)
-    delete(self.swapchain_image_views)
-    delete(self.swapchain_images)
-   
-}
-
-engine_init_swapchain :: proc(self: ^Engine) -> (ok: bool){
-    engine_create_swapchain(self, self.window_extent) or_return
-
-    monitor_width, monitor_height := get_monitor_resoution()
-
-    draw_image_extent := vk.Extent3D {
-        width = monitor_width,
-        height = monitor_height,
-        depth = 1,
-    }
-
-    //DRAW IMAGE
-    self.draw_image.image_format = .R16G16B16A16_SFLOAT
-    self.draw_image.image_extent = draw_image_extent
-    self.draw_image.allocator = self.vma_allocator
-    self.draw_image.device = self.vk_device
-
-    draw_image_usages := vk.ImageUsageFlags {
-        .TRANSFER_SRC,
-        .TRANSFER_DST,
-        .STORAGE,
-        .SAMPLED,
-        .COLOR_ATTACHMENT,
-    }
-
-    self.draw_image = create_image_default(self, draw_image_extent, .R16G16B16A16_SFLOAT, draw_image_usages) or_return
-
-    depth_image_usages := vk.ImageUsageFlags {
-        .DEPTH_STENCIL_ATTACHMENT,
-    }
-    
-    dimg_info := image_create_info(self.depth_image.image_format, depth_image_usages, draw_image_extent,)
-    
-    self.depth_image = create_image_default(self, draw_image_extent, .D32_SFLOAT, depth_image_usages) or_return
-
-    return true
-}
-
-engine_init_commands :: proc(self: ^Engine) -> (ok: bool){
-
-
-    command_pool_info := command_pool_create_info(self.graphics_queue_family, {.RESET_COMMAND_BUFFER},)
-
-    for &frame in self.frames {
-        
-        deletion_queue_init(&frame.deletion_queue, self.vk_device)
-        
-        check(vk.CreateCommandPool(self.vk_device, &command_pool_info, nil, &frame.command_pool)) or_return
-
-        cmd_alloc_info := command_buffer_allocate_info(frame.command_pool) 
-        check(vk.AllocateCommandBuffers(self.vk_device, &cmd_alloc_info, &frame.main_command_buffer)) or_return
-    }
-
-    check(vk.CreateCommandPool(self.vk_device, &command_pool_info, nil, &self.imm_command_pool)) or_return
-
-    cmd_alloc_info := command_buffer_allocate_info(self.imm_command_pool)
-    check(vk.AllocateCommandBuffers(self.vk_device, &cmd_alloc_info, &self.imm_command_buffer)) or_return
-    deletion_queue_push(&self.main_deletion_queue, self.imm_command_pool)
-
-    return true
-}
-
-engine_init_sync_structures :: proc(self: ^Engine) -> (ok: bool){
-
-    fence_create_info := fence_create_info({.SIGNALED})
-    semaphore_create_info := semaphore_create_info()
-
-    for &frame in self.frames {
-        check(vk.CreateFence(self.vk_device, &fence_create_info, nil, &frame.render_fence)) or_return
-
-        check(vk.CreateSemaphore(self.vk_device, &semaphore_create_info, nil, &frame.swapchain_semaphore)) or_return
-    }
-
-    check(vk.CreateFence(self.vk_device, &fence_create_info, nil, &self.imm_fence)) or_return
-    deletion_queue_push(&self.main_deletion_queue, self.imm_fence)
-
-    return true
-}
 
 engine_immediate_submit :: proc(self: ^Engine, data: $T, 
     fn: proc(engine: ^Engine, cmd: vk.CommandBuffer, data: T),) -> (ok: bool,) {
 
-    check(vk.ResetFences(self.vk_device, 1, &self.imm_fence)) or_return
-    check(vk.ResetCommandBuffer(self.imm_command_buffer, {})) or_return
+    check(vk.ResetFences(self.vk_device, 1, &self.renderer.imm_fence)) or_return
+    check(vk.ResetCommandBuffer(self.renderer.imm_command_buffer, {})) or_return
 
-    cmd := self.imm_command_buffer
+    cmd := self.renderer.imm_command_buffer
 
     cmd_begin_info := command_buffer_begin_info({.ONE_TIME_SUBMIT})
 
@@ -260,8 +104,8 @@ engine_immediate_submit :: proc(self: ^Engine, data: $T,
     cmd_info := command_buffer_submit_info(cmd)
     submit_info := submit_info(&cmd_info, nil, nil)
 
-    check(vk.QueueSubmit2(self.graphics_queue, 1, &submit_info, self.imm_fence)) or_return
-    check(vk.WaitForFences(self.vk_device, 1,  &self.imm_fence, true, 9999999999)) or_return
+    check(vk.QueueSubmit2(self.renderer.graphics_queue, 1, &submit_info, self.renderer.imm_fence)) or_return
+    check(vk.WaitForFences(self.vk_device, 1,  &self.renderer.imm_fence, true, 9999999999)) or_return
 
     return true
 }
@@ -280,7 +124,7 @@ engine_init_descriptors:: proc(self: ^Engine) -> (ok:bool) {
     descriptor_layout_build(&self.single_image_layout) or_return
     deletion_queue_push(&self.main_deletion_queue, self.single_image_layout)
 
-    for &frame in self.frames {
+    for &frame in self.renderer.frames {
         descriptor_allocator_init(&frame.frame_descriptors, self.vk_device, 1000, {&self.scene_layout})
     }
 
@@ -293,6 +137,7 @@ engine_init_background_pipelines :: proc(self: ^Engine) -> (ok: bool) {
     if !has_sky {
         return false
     }
+    renderer:= &self.renderer
 
     self.background_effect = Compute_Effect {
         name = "Sky",
@@ -301,7 +146,7 @@ engine_init_background_pipelines :: proc(self: ^Engine) -> (ok: bool) {
     builder: Compute_Pipeline_Builder
     compute_pipeline_builder_init(&builder, &self.memory_manager, self.vk_device)
     compute_pipeline_builder_set_shader(&builder, sky)
-    alloc_info := memory_manager_register_texture(self.draw_image) or_return
+    alloc_info := memory_manager_register_texture(renderer.draw_image) or_return
     pipeline_builder_bind_image(&builder, alloc_info, "background")
     pipeline_builder_bind_push_constants(&builder, &self.background_effect.data, {.COMPUTE})
     self.background_effect.pipeline = compute_pipeline_builder_build(&builder, self) or_return
@@ -436,7 +281,7 @@ setup_imgui_style :: proc() {
 
 engine_init_imgui :: proc(self: ^Engine) -> (ok: bool) {
     im.CHECKVERSION()
-
+    renderer:= &self.renderer
    pool_sizes := []vk.DescriptorPoolSize {
         {.SAMPLER, 1000},
         {.COMBINED_IMAGE_SAMPLER, 1000},
@@ -471,7 +316,7 @@ engine_init_imgui :: proc(self: ^Engine) -> (ok: bool) {
         PipelineRenderingCreateInfo = {
             sType = .PIPELINE_RENDERING_CREATE_INFO,
             colorAttachmentCount = 1,
-            pColorAttachmentFormats = &self.swapchain_format,
+            pColorAttachmentFormats = &renderer.swapchain_format,
         },
         MSAASamples = {._1},
     }
@@ -481,7 +326,7 @@ engine_init_imgui :: proc(self: ^Engine) -> (ok: bool) {
         Instance = self.vk_instance,
         PhysicalDevice = self.vk_physical_device,
         Device = self.vk_device,
-        Queue = self.graphics_queue,
+        Queue = self.renderer.graphics_queue,
         DescriptorPool = imgui_pool,
         MinImageCount = 3,
         ImageCount = 3,
@@ -534,7 +379,7 @@ engine_cleanup :: proc(self: ^Engine) {
     delete(self.name_for_node)
 
     game_manager_deinit(&self.game_manager, self)
-    for &frame in self.frames {
+    for &frame in self.renderer.frames {
         descriptor_allocator_destroy(&frame.frame_descriptors)
         vk.DestroyCommandPool(self.vk_device, frame.command_pool, nil)
 
@@ -546,7 +391,7 @@ engine_cleanup :: proc(self: ^Engine) {
     memory_manager_deinit(&self.memory_manager) 
     deletion_queue_destroy(&self.main_deletion_queue)
     descriptor_allocator_destroy(&self.global_descriptor_allocator)
-    engine_destroy_swapchain(self)
+    destroy_swapchain(&self.renderer)
 
     vk.DestroySurfaceKHR(self.vk_instance, self.vk_surface, nil)
     destroy_device(&self.vk_context)

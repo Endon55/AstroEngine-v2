@@ -47,17 +47,7 @@ Engine::struct {
 
     vk_context: Vulkan_Creation_Context,
 
-    vk_swapchain: vk.SwapchainKHR,
-    swapchain_format: vk.Format,
-    swapchain_extent: vk.Extent2D,
-    swapchain_images: []vk.Image,
-    swapchain_image_views: []vk.ImageView,
-    swapchain_image_semaphores: []vk.Semaphore,
 
-    frames: [SWAPCHAIN_FRAMES_BUFFERED] Frame_Data,
-    frame_number: int,
-    graphics_queue: vk.Queue,
-    graphics_queue_family: u32,
 
     vma_allocator: vma.Allocator,
     main_deletion_queue: Deletion_Queue,
@@ -67,11 +57,6 @@ Engine::struct {
     shader_manager: Shader_Manager,
     game_manager: Game_Manager,
 
-    draw_image: Allocated_Image,
-    depth_image: Allocated_Image,
-    draw_extent: vk.Extent2D,
-    render_scale: f32,
-    
     master_layout: vk.PipelineLayout,
 
     background_layout: Pipeline_Layout,
@@ -79,11 +64,6 @@ Engine::struct {
     current_background_effect: Compute_Effect_Kind,
     global_descriptor_allocator: Descriptor_Allocator,
     draw_image_descriptors: vk.DescriptorSet,
-
-    imm_fence: vk.Fence,
-    imm_command_buffer: vk.CommandBuffer,
-    imm_command_pool: vk.CommandPool,
-
     white_image: Allocated_Image,
     black_image: Allocated_Image,
     grey_image: Allocated_Image,
@@ -106,6 +86,7 @@ Engine::struct {
 Engine_Globals :: struct {
     DEFAULT_ALLOCATOR : runtime.Allocator,
     ENGINE_ALLOCATOR : runtime.Allocator,
+    vma_allocator: ^vma.Allocator,
     vk_proc_address:  rawptr,
 
     vk_physical_device: vk.PhysicalDevice,
@@ -173,12 +154,6 @@ Compute_Effect :: struct {
 
 @(private)
 g_logger: log.Logger
-
-
-//The modulous here isn't that expensive since FRAME_OVERLAP is a power of 2
-engine_get_current_frame :: #force_inline proc(self: ^Engine) -> ^Frame_Data #no_bounds_check {
-    return &self.frames[self.frame_number % SWAPCHAIN_FRAMES_BUFFERED]
-}
 
 engine_update_scene :: proc(self: ^Engine) {
     clear(&self.main_draw_context.opaque_surfaces)
@@ -318,7 +293,6 @@ engine_init :: proc(self: ^Engine) -> (ok: bool) {
     g_logger = context.logger
 
     self.window_extent = DEFAULT_WINDOW_EXTENT
-    self.render_scale = 1.0
 
     self.window = create_window(
         TITLE,
@@ -353,23 +327,18 @@ engine_init :: proc(self: ^Engine) -> (ok: bool) {
     GLOBALS.vk_physical_device = self.vk_physical_device
     GLOBALS.vk_proc_address = rawptr(vk.GetInstanceProcAddr)
 
-    renderer_init(&self.renderer)
-    GLOBALS.renderer = &self.renderer
-
-    log.debugf("Initializing Memory Manager")
+      log.debugf("Initializing Memory Manager")
     create_engine_samplers(&self.samplers)
     GLOBALS.samplers = &self.samplers
     memory_manager_init(&self.memory_manager, self) or_return
     self.vma_allocator = self.memory_manager.vma_allocator
-    log.debugf("Initializing Swapchain")
-    engine_init_swapchain(self) or_return
-    log.debugf("Initializing Engine Commands")
-    engine_init_commands(self) or_return
-    log.debugf("Initializing Sync Structures")
-    engine_init_sync_structures(self) or_return
-
+    GLOBALS.vma_allocator = &self.vma_allocator
     log.debugf("Initializing Shader Manager")
     shader_manager_init(&self.shader_manager) or_return
+
+    renderer_init(&self.renderer, self) or_return
+    GLOBALS.renderer = &self.renderer
+
 
     log.debugf("Initializing Game Manager")
     game_manager_init(&self.game_manager, self, "", context.allocator) or_return

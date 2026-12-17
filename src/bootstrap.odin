@@ -588,7 +588,7 @@ swapchain_destroy_image_views :: proc(self:Swapchain_Context, views: []vk.ImageV
     }
 }
 
-destroy_swapchain :: proc (vk_device: vk.Device, vk_swapchain: vk.SwapchainKHR, vk_allocation_callbacks: ^vk.AllocationCallbacks, loc:= #caller_location) {
+vk_destroy_swapchain :: proc (vk_device: vk.Device, vk_swapchain: vk.SwapchainKHR, vk_allocation_callbacks: ^vk.AllocationCallbacks, loc:= #caller_location) {
     assert(vk_device != nil, "Invalid Device Handle", loc)
     assert(vk_swapchain != 0, "Invalid Swapchain Handle", loc)
 
