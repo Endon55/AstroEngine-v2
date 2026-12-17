@@ -15,7 +15,6 @@ import im "libs:imgui"
 
 TITLE :: "Astro Engine v2"
 DEFAULT_WINDOW_EXTENT :: vk.Extent2D{1280, 678}
-DEFAULT_BACKGROUND :: Compute_Effect_Kind(.Sky)
 SWAPCHAIN_FRAMES_BUFFERED :: 2
 GLOBALS : ^Engine_Globals
 
@@ -59,9 +58,6 @@ Engine::struct {
 
     master_layout: vk.PipelineLayout,
 
-    background_effect: Compute_Effect,
-    current_background_effect: Compute_Effect_Kind,
-    global_descriptor_allocator: Descriptor_Allocator,
     draw_image_descriptors: vk.DescriptorSet,
     white_image: Allocated_Image,
     black_image: Allocated_Image,
@@ -69,9 +65,7 @@ Engine::struct {
     error_checkerboard_image: Allocated_Image,
     default_sampler_linear: vk.Sampler,
     default_sampler_nearest: vk.Sampler,
-    single_image_layout: Descriptor_Layout,
     samplers: Engine_Samplers,
-    scene_layout: Descriptor_Layout,
 
     main_draw_context: Draw_Context,
     name_for_node: map[string]u32,
@@ -121,24 +115,6 @@ GPU_Scene_Data :: struct {
     camera_position: la.Vector3f32,
 }
 
-Background_Push_Constants :: struct {
-    horizontal_fov: f32,
-    vertical_fov: f32,
-    draw_extent_x: f32,
-    draw_extent_y: f32,
-    camera_pitch: f32,
-}
-
-Compute_Effect_Kind :: enum {
-    Gradient,
-    Sky,
-}
-
-Compute_Effect :: struct {
-    name:     cstring,
-    pipeline: Shader_Pipeline,
-    data:     Background_Push_Constants,
-}
 
 @(private)
 g_logger: log.Logger
@@ -331,8 +307,6 @@ engine_init :: proc(self: ^Engine) -> (ok: bool) {
     log.debugf("Initializing Game Manager")
     game_manager_init(&self.game_manager, self, "", context.allocator) or_return
 
-    log.debugf("Initializing Descriptors")
-    engine_init_descriptors(self) or_return
     log.debugf("Initializing Pipelines")
     engine_init_pipelines(self) or_return
     log.debugf("Initializing ImGui")
@@ -434,73 +408,13 @@ engine_init_vulkan :: proc(self: ^Engine) -> (ok: bool){
     return true 
 }
 
-
-engine_init_background_pipelines :: proc(self: ^Engine) -> (ok: bool) {
-
-    sky, has_sky := shader_manager_get_shader(&self.shader_manager, "engine/background.comp")
-    if !has_sky {
-        return false
-    }
-    renderer:= &self.renderer
-
-    self.background_effect = Compute_Effect {
-        name = "Sky",
-        data = {},
-    }
-    builder: Compute_Pipeline_Builder
-    compute_pipeline_builder_init(&builder, &self.memory_manager, self.vk_device)
-    compute_pipeline_builder_set_shader(&builder, sky)
-    alloc_info := memory_manager_register_texture(renderer.draw_image) or_return
-    pipeline_builder_bind_image(&builder, alloc_info, "background")
-    pipeline_builder_bind_push_constants(&builder, &self.background_effect.data, {.COMPUTE})
-    self.background_effect.pipeline = compute_pipeline_builder_build(&builder, self) or_return
-
-    return true
-}
-
-engine_build_pipelines :: proc(self: ^Engine) -> (ok: bool) {
-
-    vertex, has_vertex := shader_manager_get_shader(&self.shader_manager, "engine/mesh.vert")
-    fragment, has_fragment := shader_manager_get_shader(&self.shader_manager, "engine/mesh.frag")
-    if !has_vertex || !has_fragment {
-        return false
-    }
-  
-    check(vk.DeviceWaitIdle(self.vk_device)) or_return
-
-    old_background := self.background_effect.pipeline
-
-
-    return true
-}
-
-
 engine_init_pipelines :: proc(self: ^Engine) -> (ok: bool) { 
 
     log.debugf("---Background Pipelines")
-    engine_init_background_pipelines(self) or_return
 
 
     return true
 }
-
-engine_init_descriptors:: proc(self: ^Engine) -> (ok:bool) {
-    // Pools size themselves from the layouts they allocate, so there is no ratio table to maintain.
-    descriptor_allocator_init(&self.global_descriptor_allocator, self.vk_device, 64)
-
-    descriptor_layout_init(&self.scene_layout, self.vk_device, "Scene Data")
-    descriptor_layout_add(&self.scene_layout, 0, .UNIFORM_BUFFER, {.VERTEX, .FRAGMENT})
-    descriptor_layout_build(&self.scene_layout) or_return
-    deletion_queue_push(&self.main_deletion_queue, self.scene_layout)
-
-    descriptor_layout_init(&self.single_image_layout, self.vk_device, "Single Image")
-    descriptor_layout_add(&self.single_image_layout, 0, .COMBINED_IMAGE_SAMPLER, {.FRAGMENT})
-    descriptor_layout_build(&self.single_image_layout) or_return
-    deletion_queue_push(&self.main_deletion_queue, self.single_image_layout)
-
-    return true
-}
-
 
 engine_cleanup :: proc(self: ^Engine) {
     if !self.is_initialized {
@@ -529,7 +443,6 @@ engine_cleanup :: proc(self: ^Engine) {
     }
     memory_manager_deinit(&self.memory_manager) 
     deletion_queue_destroy(&self.main_deletion_queue)
-    descriptor_allocator_destroy(&self.global_descriptor_allocator)
     destroy_swapchain(&self.renderer)
 
     vk.DestroySurfaceKHR(self.vk_instance, self.vk_surface, nil)

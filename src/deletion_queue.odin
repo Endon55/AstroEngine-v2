@@ -25,8 +25,6 @@ Resource :: union {
 
     vk.DescriptorPool,
     vk.DescriptorSetLayout,
-    Descriptor_Layout,
-    Pipeline_Layout,
 
     vk.ImageView,
     vk.Sampler,
@@ -126,10 +124,6 @@ delete_resource ::proc(device:vk.Device, resource:^Resource_Loc) {
         destroy_buffer(res)
     case vma.Allocator:
         vma.DestroyAllocator(res)
-    case Descriptor_Layout:
-        descriptor_layout_destroy(res)
-    case Pipeline_Layout:
-        pipeline_layout_destroy(res)
     case Raw_Memory:
         free(res.ptr, res.allocator)
     case Shader_Pipeline:

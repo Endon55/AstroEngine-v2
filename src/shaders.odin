@@ -139,8 +139,7 @@ shader_manager_update :: proc(self: ^Shader_Manager, engine: ^Engine) {
                 }
             }
             if self.build_status == .Success {
-                if !engine_build_pipelines(engine) {
-                } else if !game_manager_game_build_pipelines(&engine.game_manager, &engine.scene, engine) {
+                if !game_manager_game_build_pipelines(&engine.game_manager, &engine.scene, engine) {
                     log.errorf("Failed to rebuild pipelines after a recompile")
                 }
             }

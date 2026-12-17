@@ -124,6 +124,8 @@ renderer_render :: proc(self:^Renderer, engine:^Engine) -> (ok:bool) {
     }
 
     check(vk.BeginCommandBuffer(cmd, &cmd_begin_info)) or_return
+
+
     /*
         This whole section can be difficult to understand but the basic 'gist is that our image buffers contain garbage from the prvious frames. So transitioning them is more like re-initializing them to the state we need. During the lifetime of the frame the GPU is doing crazy bullshit to optimize the hell out out of the data which by the next frame leaves the buffers in an undefined state.
     */
@@ -277,44 +279,38 @@ renderer_render_compute :: proc(self:^Renderer, engine:^Engine, render_ctx:^Rend
 
 @(require_results)
 renderer_render_skybox :: proc(self: ^Renderer, engine:^Engine, ctx: ^Render_Context) -> (ok: bool) {
-    effect := &engine.background_effect
-
-    effect.data.horizontal_fov = la.to_radians(engine.scene.camera.h_fov)
-    effect.data.vertical_fov = engine.scene.camera.v_fov
-    effect.data.camera_pitch = engine.scene.camera.pitch
-    effect.data.draw_extent_x = f32(self.draw_extent.width)
-    effect.data.draw_extent_y = f32(self.draw_extent.height)
-
-    shader_pipeline_bind(&effect.pipeline, ctx.cmd, engine)
-    shader_pipeline_bind_push_constants(&effect.pipeline, ctx.cmd, engine, &effect.data, {.COMPUTE})
-    vk.CmdDispatch(ctx.cmd, 
-        u32(math.ceil_f32(f32(self.draw_extent.width) / 16.0)), 
-        u32(math.ceil_f32(f32(self.draw_extent.height) / 16.0)),
-        1,)
-
+    //
+    // effect.data.horizontal_fov = la.to_radians(engine.scene.camera.h_fov)
+    // effect.data.vertical_fov = engine.scene.camera.v_fov
+    // effect.data.camera_pitch = engine.scene.camera.pitch
+    // effect.data.draw_extent_x = f32(self.draw_extent.width)
+    // effect.data.draw_extent_y = f32(self.draw_extent.height)
+    //
+    // shader_pipeline_bind(&effect.pipeline, ctx.cmd, engine)
+    // shader_pipeline_bind_push_constants(&effect.pipeline, ctx.cmd, engine, &effect.data, {.COMPUTE})
+    // vk.CmdDispatch(ctx.cmd, 
+    //     u32(math.ceil_f32(f32(self.draw_extent.width) / 16.0)), 
+    //     u32(math.ceil_f32(f32(self.draw_extent.height) / 16.0)),
+    //     1,)
+    //
     return true
 }
 
 
 
 @(private="file")
-renderer_render_opaque :: proc(self:^Renderer, engine:^Engine, render_ctx:^Render_Context) ->(ok:bool){
-
-    
-
-    return true
-}
-
-
-@(private="file")
-renderer_render_transparent:: proc(self:^Renderer, engine:^Engine, ctx:^Render_Context) ->(ok:bool){
+renderer_render_opaque:: proc(self:^Renderer, engine:^Engine, ctx:^Render_Context) ->(ok:bool){
 
     frame := get_current_frame(self)
 
     // Game draw records barriers/compute, which are illegal inside dynamic rendering.
     game_manager_game_draw(&engine.game_manager, &engine.scene, engine, ctx.cmd)
-
-    color_attachment := attachment_info(self.draw_image.image_view, nil, .COLOR_ATTACHMENT_OPTIMAL)
+    color: vk.ClearValue = {
+        color = {
+            float32={0.0,0.0,0.0,0.0}
+        }
+    } 
+    color_attachment := attachment_info(self.draw_image.image_view, &color, .COLOR_ATTACHMENT_OPTIMAL)
     depth_attachment := depth_attachment_info(self.depth_image.image_view, .DEPTH_ATTACHMENT_OPTIMAL)
 
     render_info := rendering_info(self.draw_extent, &color_attachment, &depth_attachment)
@@ -347,6 +343,14 @@ renderer_render_transparent:: proc(self:^Renderer, engine:^Engine, ctx:^Render_C
 
 
     vk.CmdEndRendering(ctx.cmd)
+
+    return true
+}
+
+@(private="file")
+renderer_render_transparent :: proc(self:^Renderer, engine:^Engine, render_ctx:^Render_Context) ->(ok:bool){
+
+    
 
     return true
 }
