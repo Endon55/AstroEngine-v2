@@ -32,6 +32,7 @@ Hierarchy :: struct {
 Scene :: struct {
     camera: Camera,
 
+    entity_types: [dynamic]Entity_Archetype,
     local_transforms: [dynamic] la.Matrix4f32,
     world_transforms: [dynamic] la.Matrix4f32,
     
@@ -113,6 +114,7 @@ update_all_transforms :: proc(scene: ^Scene) {
         }
     }
 }
+
 
 scene_draw_node :: proc(scene: ^Scene, #any_int node_index: i32, ctx: ^Draw_Context) {
 

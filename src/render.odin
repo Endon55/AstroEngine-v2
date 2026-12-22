@@ -88,6 +88,18 @@ Render_Context :: struct {
     depth_image: ^Allocated_Image,
 
 }
+
+Render_Info_PBR :: struct {
+    model : Asset_Handle,
+}
+Render_Info_Custom :: struct {
+     
+}
+Render_Info :: union {
+    Render_Info_PBR,
+    Render_Info_Custom,
+}
+
 renderer_render :: proc(self:^Renderer, engine:^Engine) -> (ok:bool) {
     self.rendering = true
     if !self.callbacks_sorted && len(self.callbacks) > 0 {
@@ -603,6 +615,31 @@ render_immediate_submit :: proc(self:^Engine, data: $T,
 
     check(vk.QueueSubmit2(self.renderer.graphics_queue, 1, &submit_info, self.renderer.imm_fence)) or_return
     check(vk.WaitForFences(self.vk_device, 1,  &self.renderer.imm_fence, true, 9999999999)) or_return
+
+    return true
+}
+
+
+scene_render :: proc(self:^Scene, renderer:^ Renderer, engine:^Engine, render_ctx:^Render_Context) -> (ok:bool) {
+
+    for atype in self.entity_types {
+
+        // if atype.render_info == nil {
+        // } 
+        switch info in atype.render_info {
+        case nil:
+            continue
+        case Render_Info_PBR:
+            
+
+        case Render_Info_Custom:
+            log.warnf("Sorry we don't support custom pipes yet :(((((((")
+        }
+        //make sure the asset mnger has loaded it, if not we'll try again next frame.
+            //Bind the pipeline.
+            //Run her through.
+
+    }
 
     return true
 }

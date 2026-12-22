@@ -55,7 +55,7 @@ Engine::struct {
     memory_manager: Memory_Manager,
     shader_manager: Shader_Manager,
     game_manager: Game_Manager,
-
+    asset_manager: Asset_Manager,
     master_layout: vk.PipelineLayout,
 
     draw_image_descriptors: vk.DescriptorSet,
@@ -95,6 +95,8 @@ Engine_Globals :: struct {
     input: ^Input,
     memory_manager: ^Memory_Manager,
     shader_manager: ^Shader_Manager, 
+    game_manager: ^Game_Manager,
+    asset_manager: ^Asset_Manager,
     samplers: ^Engine_Samplers,
 
     window: glfw.WindowHandle,
@@ -279,7 +281,8 @@ engine_init :: proc(self: ^Engine) -> (ok: bool) {
 
     audit_init(&self.auditor)
     GLOBALS.auditor = &self.auditor
-
+    asset_manager_init(&self.asset_manager)
+    GLOBALS.asset_manager = & self.asset_manager
 
     log.debugf("Initializing Vulkan")
     engine_init_vulkan(self) or_return
@@ -306,6 +309,7 @@ engine_init :: proc(self: ^Engine) -> (ok: bool) {
 
     log.debugf("Initializing Game Manager")
     game_manager_init(&self.game_manager, self, "", context.allocator) or_return
+    GLOBALS.game_manager = &self.game_manager
 
     log.debugf("Initializing Pipelines")
     engine_init_pipelines(self) or_return
@@ -453,7 +457,7 @@ engine_cleanup :: proc(self: ^Engine) {
 
     destroy_physical_device(&self.vk_context.physical_device)
     destroy_instance(&self.vk_context)
-
+    asset_manager_destroy(&self.asset_manager)
     destroy_window(self.window)
     audit_free(&self.auditor)
 }

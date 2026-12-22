@@ -1,0 +1,21 @@
+Begin work on the new object rendering pipeline system.
+
+I need the 
+
+
+Master pipeline that can be flattened into non branching pipelines.
+
+A way to track which pipeline a given object is using.
+
+
+model is loaded by gltf and returns some kind of reference handle.
+This handle contains all the vertex data in memory. and all the material details.
+
+When an entity is created
+If created with a model
+    if using default rendering
+        everything happens automatically.
+    else
+        must include an entity_info
+else
+    its something like a scene trigger. 
