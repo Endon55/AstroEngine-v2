@@ -117,9 +117,10 @@ GPU_Scene_Data :: struct {
     camera_position: la.Vector3f32,
 }
 
-
 @(private)
 g_logger: log.Logger
+
+
 
 engine_update_scene :: proc(self: ^Engine) {
     clear(&self.main_draw_context.opaque_surfaces)
@@ -258,6 +259,7 @@ engine_init :: proc(self: ^Engine) -> (ok: bool) {
     ensure(self != nil, "Invalid 'Engine' object")
     g_logger = context.logger
 
+    //------------ Window Initialization ------------
     self.window_extent = DEFAULT_WINDOW_EXTENT
 
     self.window = create_window(
@@ -268,68 +270,60 @@ engine_init :: proc(self: ^Engine) -> (ok: bool) {
     defer if !ok {
         destroy_window(self.window)
     }
-
-
     glfw.SetWindowUserPointer(self.window, self)
-
     glfw.SetFramebufferSizeCallback(self.window, callback_framebuffer_size)
     glfw.SetWindowIconifyCallback(self.window, callback_window_minimize)
-
-
     GLOBALS.window_extent = &self.window_extent
     GLOBALS.window = self.window 
 
-    audit_init(&self.auditor)
-    GLOBALS.auditor = &self.auditor
-    asset_manager_init(&self.asset_manager)
-    GLOBALS.asset_manager = & self.asset_manager
+    //------------ Vulkan Initialization ------------
 
     log.debugf("Initializing Vulkan")
     engine_init_vulkan(self) or_return
-    GLOBALS.main_deletion_queue = &self.main_deletion_queue
     GLOBALS.vk_context = &self.vk_context
     GLOBALS.vk_device = self.vk_device
     GLOBALS.vk_instance = self.vk_instance
     GLOBALS.vk_surface = self.vk_surface
     GLOBALS.vk_physical_device = self.vk_physical_device
     GLOBALS.vk_proc_address = rawptr(vk.GetInstanceProcAddr)
-
-      log.debugf("Initializing Memory Manager")
+    
+    //------------ Engine Initialization ------------
+    deletion_queue_init(&self.main_deletion_queue, self.vk_device)
+    GLOBALS.main_deletion_queue = &self.main_deletion_queue
     create_engine_samplers(&self.samplers)
     GLOBALS.samplers = &self.samplers
+
     memory_manager_init(&self.memory_manager, self) or_return
     self.vma_allocator = self.memory_manager.vma_allocator
     GLOBALS.vma_allocator = &self.vma_allocator
-    log.debugf("Initializing Shader Manager")
     shader_manager_init(&self.shader_manager) or_return
+    GLOBALS.shader_manager = &self.shader_manager 
+    asset_manager_init(&self.asset_manager)
+    GLOBALS.asset_manager = & self.asset_manager
+    game_manager_init(&self.game_manager, self, "", context.allocator) or_return
+    GLOBALS.game_manager = &self.game_manager
+
+    input_init(&self.input, self.window)
+    GLOBALS.input = &self.input
+    audit_init(&self.auditor)
+    GLOBALS.auditor = &self.auditor
 
     renderer_init(&self.renderer, self) or_return
     GLOBALS.renderer = &self.renderer
 
-
-    log.debugf("Initializing Game Manager")
-    game_manager_init(&self.game_manager, self, "", context.allocator) or_return
-    GLOBALS.game_manager = &self.game_manager
-
-    log.debugf("Initializing Pipelines")
-    engine_init_pipelines(self) or_return
+    //------------ ImGui Initialization ------------
     log.debugf("Initializing ImGui")
     engine_init_imgui(self) or_return
-
-
     im.GetAllocatorFunctions(&GLOBALS.imgui_alloc_func, &GLOBALS.imgui_free_func, &GLOBALS.imgui_user_data)
     GLOBALS.imgui_context   = im.GetCurrentContext()
 
-    log.debugf("Initializing Input")
-    input_init(&self.input, self.window)
+    //------------ Scene Initialization ------------
     log.debugf("Initializing Scene")
-    engine_init_default_data(self) or_return
+    scene_init(&self.scene)
+    camera_init(&self.scene.camera, .Orthographic, true)
+
+
     self.is_initialized = true
-
-
-    GLOBALS.main_deletion_queue = &self.main_deletion_queue
-    GLOBALS.input = &self.input
-    GLOBALS.shader_manager = &self.shader_manager
 
     GLOBALS.scene = &self.scene
 
@@ -406,18 +400,8 @@ engine_init_vulkan :: proc(self: ^Engine) -> (ok: bool){
     self.vk_physical_device = self.vk_context.physical_device.vk_physical_device
     self.vk_device = self.vk_context.vk_device
     
-    log.debugf("Setting up deletion queue and allocators")
-    deletion_queue_init(&self.main_deletion_queue, self.vk_device)
-
     return true 
-}
 
-engine_init_pipelines :: proc(self: ^Engine) -> (ok: bool) { 
-
-    log.debugf("---Background Pipelines")
-
-
-    return true
 }
 
 engine_cleanup :: proc(self: ^Engine) {

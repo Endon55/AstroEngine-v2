@@ -188,8 +188,8 @@ pipeline_builder_base_init :: proc(self: ^Pipeline_Builder_Base, memory_manager:
     self.shader_pipeline.resources = make([dynamic]Shader_Resource)
 }
 
-compute_pipeline_builder_init :: proc(self: ^Compute_Pipeline_Builder, memory_manager: ^Memory_Manager, device: vk.Device) -> (ok: bool) {
-    pipeline_builder_base_init(self, memory_manager, device)
+compute_pipeline_builder_init :: proc(self: ^Compute_Pipeline_Builder) -> (ok: bool) {
+    pipeline_builder_base_init(self, GLOBALS.memory_manager, GLOBALS.vk_device)
     return true
 }
 
@@ -209,8 +209,8 @@ compute_pipeline_builder_set_entry_points :: proc(self: ^Compute_Pipeline_Builde
     self.entry_points = entry_points
 }
 
-graphics_pipeline_builder_init :: proc(self: ^Graphics_Pipeline_Builder, memory_manager: ^Memory_Manager, device: vk.Device) -> (ok: bool) {
-    pipeline_builder_base_init(self, memory_manager, device)
+graphics_pipeline_builder_init :: proc(self: ^Graphics_Pipeline_Builder) -> (ok: bool) {
+    pipeline_builder_base_init(self, GLOBALS.memory_manager, GLOBALS.vk_device)
 
     self.graphics.input_assembly = {
         sType = .PIPELINE_INPUT_ASSEMBLY_STATE_CREATE_INFO,
@@ -811,10 +811,10 @@ pipeline_write_resources :: proc(pipeline: ^Shader_Pipeline) -> (ok: bool) {
 
 // Allocates descriptor memory, writes the bound resources, and hands the pipeline to the engine for cleanup.
 @(private="file")
-pipeline_finalize :: proc(self: ^Pipeline_Builder_Base, engine: ^Engine, pipeline: ^Shader_Pipeline) -> (ok: bool) {
+pipeline_finalize :: proc(self: ^Pipeline_Builder_Base, pipeline: ^Shader_Pipeline) -> (ok: bool) {
     pipeline_alloc_set_memory(pipeline)
     pipeline_write_resources(pipeline) or_return
-    deletion_queue_push(&engine.main_deletion_queue, pipeline^)
+    deletion_queue_push(GLOBALS.main_deletion_queue, pipeline^)
     return true
 }
 
@@ -937,20 +937,21 @@ compute_pipeline_builder_build :: proc(self: ^Compute_Pipeline_Builder, engine: 
     return
 }
 
-graphics_pipeline_builder_build :: proc(self: ^Graphics_Pipeline_Builder, engine: ^Engine) -> (pipeline: Shader_Pipeline, ok: bool) {
+graphics_pipeline_builder_build :: proc(self: ^Graphics_Pipeline_Builder) -> (pipeline: Shader_Pipeline, ok: bool) {
+    
     defer delete_reflected_shaders(&self.reflect_layout)
     if self.failed {
         log.errorf("Graphics Pipeline had an error before calling _build")
         delete(self.shader_pipeline.resources)
         return pipeline, false
     }
-    if self.shaders.geometry.name != "" && !engine.vk_context.physical_device.features.geometryShader {
+    if self.shaders.geometry.name != "" && !GLOBALS.vk_context.physical_device.features.geometryShader {
         log.errorf("The selected Vulkan device does not support geometry shaders")
         delete(self.shader_pipeline.resources)
         return pipeline, false
     }
     if self.shaders.tessellation_control.name != "" {
-        if !engine.vk_context.physical_device.features.tessellationShader {
+        if !GLOBALS.vk_context.physical_device.features.tessellationShader {
             log.errorf("The selected Vulkan device does not support tessellation shaders")
             delete(self.shader_pipeline.resources)
             return pipeline, false
@@ -1051,7 +1052,7 @@ graphics_pipeline_builder_build :: proc(self: ^Graphics_Pipeline_Builder, engine
 
     pipeline.push_constants = self.push_constants
 
-    pipeline_finalize(self, engine, &pipeline) or_return
+    pipeline_finalize(self, &pipeline) or_return
     return pipeline, true
 }
 
@@ -1155,14 +1156,19 @@ graphics_pipeline_builder_disable_blending :: proc(self: ^Graphics_Pipeline_Buil
     self.graphics.color_blend_attachment.colorWriteMask = {.R, .G, .B, .A}
     self.graphics.color_blend_attachment.blendEnable = false
 }
-
-graphics_pipeline_builder_set_color_attachment_format :: proc(self: ^Graphics_Pipeline_Builder, format: vk.Format,) {
+graphics_pipeline_builder_set_attachment_formats_default :: proc(self: ^Graphics_Pipeline_Builder) {
+    self.graphics.color_attachment_format = GLOBALS.renderer.draw_image.image_format 
+    self.graphics.render_info.colorAttachmentCount = 1
+    self.graphics.render_info.pColorAttachmentFormats = &self.graphics.color_attachment_format   
+    self.graphics.render_info.depthAttachmentFormat = GLOBALS.renderer.depth_image.image_format 
+}
+graphics_pipeline_builder_set_attachment_format_color :: proc(self: ^Graphics_Pipeline_Builder, format: vk.Format,) {
     self.graphics.color_attachment_format = format
     self.graphics.render_info.colorAttachmentCount = 1
     self.graphics.render_info.pColorAttachmentFormats = &self.graphics.color_attachment_format
 }
 
-graphics_pipeline_builder_set_depth_attachment_format :: proc(self: ^Graphics_Pipeline_Builder, format: vk.Format,) {
+graphics_pipeline_builder_set_attachment_format_depth :: proc(self: ^Graphics_Pipeline_Builder, format: vk.Format,) {
     self.graphics.render_info.depthAttachmentFormat = format
 }
 
