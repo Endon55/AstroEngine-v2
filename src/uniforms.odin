@@ -79,25 +79,24 @@ Buffer_Binding :: struct {
     1. Bind Pipeline.
 */
 
-shader_pipeline_bind :: proc(self: ^Shader_Pipeline, cmd: vk.CommandBuffer, engine:^Engine) {
-    frame := engine.memory_manager.draw_frame 
+shader_pipeline_bind :: proc(self: ^Shader_Pipeline, ctx: ^Render_Context) {
     
     for i in 1..<len(self.pipeline_layout.set_layouts) {
-        self.binding_parameters.set_buffer_frame_offsets[i] = self.set_arena_references[i].arena_offset + self.set_arena_references[i].descriptor_size * vk.DeviceSize(frame)
+        self.binding_parameters.set_buffer_frame_offsets[i] = self.set_arena_references[i].arena_offset + self.set_arena_references[i].descriptor_size * vk.DeviceSize(ctx.arena_draw_frame)
     }
 
     //1. Bind Pipeline
-    vk.CmdBindPipeline(cmd, self.bind_point, self.pipeline) 
+    vk.CmdBindPipeline(ctx.cmd, self.bind_point, self.pipeline) 
     //2. Bind All buffers used by this pipeline must always include the default descriptor buffer
-    vk.CmdBindDescriptorBuffersEXT(cmd, u32(len(self.binding_parameters.buffer_infos)), raw_data(self.binding_parameters.buffer_infos))
+    vk.CmdBindDescriptorBuffersEXT(ctx.cmd, u32(len(self.binding_parameters.buffer_infos)), raw_data(self.binding_parameters.buffer_infos))
 
     //3. Set for each set I need to specify where the descriptor lives (buffer index from Step 2, offset into that buffer)
-    vk.CmdSetDescriptorBufferOffsetsEXT(cmd, self.bind_point, self.pipeline_layout.vk_layout, 0, self.pipeline_layout.sets, raw_data(self.binding_parameters.set_buffer_indices), raw_data(self.binding_parameters.set_buffer_frame_offsets))
+    vk.CmdSetDescriptorBufferOffsetsEXT(ctx.cmd, self.bind_point, self.pipeline_layout.vk_layout, 0, self.pipeline_layout.sets, raw_data(self.binding_parameters.set_buffer_indices), raw_data(self.binding_parameters.set_buffer_frame_offsets))
 
 
     if self.push_constants.data_ptr != nil {
         
-        vk.CmdPushConstants(cmd, self.pipeline_layout.vk_layout, self.push_constants.stages, self.push_constants.offset, size_of(self.push_constants.type), self.push_constants.data_ptr)
+        vk.CmdPushConstants(ctx.cmd, self.pipeline_layout.vk_layout, self.push_constants.stages, self.push_constants.offset, size_of(self.push_constants.type), self.push_constants.data_ptr)
     }
 }
 

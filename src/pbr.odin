@@ -4,28 +4,33 @@ import "core:log"
 
 import vk "vendor:vulkan"
 
-PBR_Handler :: struct {
+PBR_Flags :: distinct bit_set[PBR_Flag; Flags]
+
+PBR_Flag :: enum Flags {
+    
+}
+
+PBR :: struct {
 
     pipeline:Shader_Pipeline, 
 
 
 }
 
+Material :: struct {
 
 
-
-PBR_Data :: struct {
-
-    
-
-
+    flags : PBR_Flags, 
 }
 
 
-pbr_init :: proc(self:^PBR_Handler) -> (ok:bool) {
+
+
+
+pbr_init :: proc(self:^PBR) -> (ok:bool) {
     
-    vertex := shader_manager_get_shader("engine/default.vert.slang") or_return
-    fragment := shader_manager_get_shader("engine/default.frag.slang") or_return
+    vertex := shader_manager_get_shader("default.vert") or_return
+    fragment := shader_manager_get_shader("default.frag") or_return
     
     builder: Graphics_Pipeline_Builder 
     graphics_pipeline_builder_init(&builder)
@@ -43,7 +48,14 @@ pbr_init :: proc(self:^PBR_Handler) -> (ok:bool) {
     return true
 }
 
+pbr_bind :: proc(info: ^Render_Info_PBR, ctx: ^Render_Context) {
+    self:= GLOBALS.pbr
+    //Some algo to pick the right function
+    shader_pipeline_bind(&self.pipeline, ctx)
 
-pbr_destroy :: proc(self:^PBR_Handler) {
+}
+
+
+pbr_destroy :: proc(self:^PBR) {
     shader_pipeline_destroy(&self.pipeline)
 }

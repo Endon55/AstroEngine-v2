@@ -83,6 +83,7 @@ Renderer :: struct {
 Render_Context :: struct {
     cmd: vk.CommandBuffer, 
     frame: ^Frame_Data,
+    arena_draw_frame: u32,
     swapchain_view: vk.ImageView,
     draw_image: ^Allocated_Image,
     depth_image: ^Allocated_Image,
@@ -125,6 +126,7 @@ renderer_render :: proc(self:^Renderer, engine:^Engine) -> (ok:bool) {
 
     cmd := frame.main_command_buffer
     self.ctx.cmd = cmd
+    self.ctx.arena_draw_frame = engine.memory_manager.draw_frame 
 
     check(vk.ResetCommandBuffer(cmd, {})) or_return
     
@@ -308,15 +310,34 @@ renderer_render_skybox :: proc(self: ^Renderer, engine:^Engine, ctx: ^Render_Con
     return true
 }
 
-
-
 @(private="file")
 renderer_render_opaque:: proc(self:^Renderer, engine:^Engine, ctx:^Render_Context) ->(ok:bool){
 
     frame := get_current_frame(self)
+    scene := &engine.scene
+
+    for &atype in scene.entity_types {
+
+        // if atype.render_info == nil {
+        // } 
+        switch &info in atype.render_info {
+        case nil:
+            continue
+        case Render_Info_PBR:
+            pbr_bind(&info, ctx)
+            
+        case Render_Info_Custom:
+            log.warnf("Sorry we don't support custom pipes yet :(((((((")
+        }
+        //make sure the asset mnger has loaded it, if not we'll try again next frame.
+            //Bind the pipeline.
+            //Run her through.
+
+    }
+
 
     // Game draw records barriers/compute, which are illegal inside dynamic rendering.
-    game_manager_game_draw(&engine.game_manager, &engine.scene, engine, ctx.cmd)
+    game_manager_game_draw(&engine.game_manager, &engine.scene, engine, ctx)
     color: vk.ClearValue = {
         color = {
             float32={0.0,0.0,0.0,0.0}
@@ -351,7 +372,7 @@ renderer_render_opaque:: proc(self:^Renderer, engine:^Engine, ctx:^Render_Contex
     else {
         vk.CmdSetPolygonModeEXT(ctx.cmd, .FILL)
     }
-    game_manager_game_render(&engine.game_manager, &engine.scene, engine, ctx.cmd)
+    game_manager_game_render(&engine.game_manager, &engine.scene, engine, ctx)
 
 
     vk.CmdEndRendering(ctx.cmd)
@@ -619,29 +640,5 @@ render_immediate_submit :: proc(self:^Engine, data: $T,
     return true
 }
 
-
-scene_render :: proc(self:^Scene, renderer:^ Renderer, engine:^Engine, render_ctx:^Render_Context) -> (ok:bool) {
-
-    for atype in self.entity_types {
-
-        // if atype.render_info == nil {
-        // } 
-        switch info in atype.render_info {
-        case nil:
-            continue
-        case Render_Info_PBR:
-            
-
-        case Render_Info_Custom:
-            log.warnf("Sorry we don't support custom pipes yet :(((((((")
-        }
-        //make sure the asset mnger has loaded it, if not we'll try again next frame.
-            //Bind the pipeline.
-            //Run her through.
-
-    }
-
-    return true
-}
 
 

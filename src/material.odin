@@ -1,7 +1,0 @@
-package astro
-
-
-Material :: struct {
-
-
-}

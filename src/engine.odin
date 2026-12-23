@@ -13,10 +13,14 @@ import vma "libs:vma"
 import im "libs:imgui"
 
 
+
 TITLE :: "Astro Engine v2"
 DEFAULT_WINDOW_EXTENT :: vk.Extent2D{1280, 678}
 SWAPCHAIN_FRAMES_BUFFERED :: 2
 GLOBALS : ^Engine_Globals
+
+Flags :: distinct u32
+Flags64 :: distinct u64
 
 /*
     Engine remaps the coordinate space to something more understandable as a lay-person such as the dumbass coding this.
@@ -46,8 +50,6 @@ Engine::struct {
 
     vk_context: Vulkan_Creation_Context,
 
-
-
     vma_allocator: vma.Allocator,
     main_deletion_queue: Deletion_Queue,
 
@@ -57,6 +59,7 @@ Engine::struct {
     game_manager: Game_Manager,
     asset_manager: Asset_Manager,
     master_layout: vk.PipelineLayout,
+    pbr: PBR,
 
     draw_image_descriptors: vk.DescriptorSet,
     white_image: Allocated_Image,
@@ -98,6 +101,7 @@ Engine_Globals :: struct {
     game_manager: ^Game_Manager,
     asset_manager: ^Asset_Manager,
     samplers: ^Engine_Samplers,
+    pbr: ^PBR,
 
     window: glfw.WindowHandle,
     window_extent: ^vk.Extent2D,
@@ -217,6 +221,7 @@ engine_start :: proc() ->(ok:bool) {
 
     when ODIN_DEBUG {
         context.logger = log.create_console_logger(opt = {.Level, .Terminal_Color}, ident = "ENGINE")
+        sysfault_setup()
         defer log.destroy_console_logger(context.logger)
         track: mem.Tracking_Allocator
         mem.tracking_allocator_init(&track, context.allocator)
@@ -292,7 +297,6 @@ engine_init :: proc(self: ^Engine) -> (ok: bool) {
     GLOBALS.main_deletion_queue = &self.main_deletion_queue
     create_engine_samplers(&self.samplers)
     GLOBALS.samplers = &self.samplers
-
     memory_manager_init(&self.memory_manager, self) or_return
     self.vma_allocator = self.memory_manager.vma_allocator
     GLOBALS.vma_allocator = &self.vma_allocator
@@ -302,14 +306,16 @@ engine_init :: proc(self: ^Engine) -> (ok: bool) {
     GLOBALS.asset_manager = & self.asset_manager
     game_manager_init(&self.game_manager, self, "", context.allocator) or_return
     GLOBALS.game_manager = &self.game_manager
+    renderer_init(&self.renderer, self) or_return
+    GLOBALS.renderer = &self.renderer
 
+    pbr_init(&self.pbr)
+    GLOBALS.pbr = &self.pbr
     input_init(&self.input, self.window)
     GLOBALS.input = &self.input
     audit_init(&self.auditor)
     GLOBALS.auditor = &self.auditor
 
-    renderer_init(&self.renderer, self) or_return
-    GLOBALS.renderer = &self.renderer
 
     //------------ ImGui Initialization ------------
     log.debugf("Initializing ImGui")
@@ -332,7 +338,6 @@ engine_init :: proc(self: ^Engine) -> (ok: bool) {
 
     return true
 }
-
 
 engine_init_vulkan :: proc(self: ^Engine) -> (ok: bool){
 

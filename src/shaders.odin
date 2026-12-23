@@ -94,6 +94,7 @@ shader_manager_add_directory :: proc(self: ^Shader_Manager, directory: string, d
 
 shader_manager_get_shader :: proc(name: string, loc:=#caller_location) -> (shader: Shader, ok:bool) {
     self := GLOBALS.shader_manager
+    assert(self != nil, "Shader Manager not initialized yet")
     if shader, found := self.shaders[name]; found {
         return shader, true
     }
@@ -110,6 +111,9 @@ shader_manager_get_shader :: proc(name: string, loc:=#caller_location) -> (shade
     }
     delete(engine_key)
     log.warnf("Couldn't find shader: %v, Total Shader Count: %v, loc: %v", name, len(self.shaders), loc)
+    for key in self.shaders {
+        log.infof("%v", key)
+    }
 
     return shader, false
 }

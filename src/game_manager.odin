@@ -482,8 +482,8 @@ game_manager_deinit :: proc(self: ^Game_Manager, engine: ^Engine) -> (ok:bool,) 
 
 GAME_INIT_FUNC :: #type proc(self: ^Scene, engine: ^Engine) ->(ok:bool)
 GAME_UPDATE_FUNC :: #type proc(self: ^Scene, engine: ^Engine, delta_time:f32,) ->(ok:bool)
-GAME_DRAW_FUNC :: #type proc(self: ^Scene, engine: ^Engine, cmd: vk.CommandBuffer) ->(ok:bool)
-GAME_RENDER_FUNC :: #type proc(self: ^Scene, engine: ^Engine, cmd: vk.CommandBuffer) ->(ok:bool)
+GAME_DRAW_FUNC :: #type proc(self: ^Scene, engine: ^Engine, ctx: ^Render_Context) ->(ok:bool)
+GAME_RENDER_FUNC :: #type proc(self: ^Scene, engine: ^Engine, ctx: ^Render_Context) ->(ok:bool)
 GAME_DRAW_UI_FUNC :: #type proc(self: ^Scene, engine: ^Engine,) ->(ok:bool)
 GAME_DEINIT_FUNC :: #type proc(self: ^Scene, engine: ^Engine,) ->(ok:bool)
 GAME_BUILD_PIPELINES_FUNC :: #type proc(self: ^Scene, engine: ^Engine,) ->(ok:bool)
@@ -539,14 +539,14 @@ game_manager_game_update :: proc(self: ^Game_Manager, scene: ^Scene, engine: ^En
     context.allocator = engine.allocator
     context.logger = engine.logger
 }
-game_manager_game_draw :: proc(self: ^Game_Manager, scene: ^Scene, engine: ^Engine, cmd: vk.CommandBuffer){
+game_manager_game_draw :: proc(self: ^Game_Manager, scene: ^Scene, engine: ^Engine, ctx: ^Render_Context){
     if self.library.api.draw == nil {
         return
     } 
     context.allocator = self.game_allocator
     context.logger = self.game_logger
 
-    if !self.library.api.draw(scene, engine, cmd) {
+    if !self.library.api.draw(scene, engine, ctx) {
         context.logger = engine.logger
         log.errorf("Game failed to draw properly")
     }
@@ -555,14 +555,14 @@ game_manager_game_draw :: proc(self: ^Game_Manager, scene: ^Scene, engine: ^Engi
 }
 
 // Called inside dynamic rendering, after the viewport and scissor are set.
-game_manager_game_render :: proc(self: ^Game_Manager, scene: ^Scene, engine: ^Engine, cmd: vk.CommandBuffer){
+game_manager_game_render :: proc(self: ^Game_Manager, scene: ^Scene, engine: ^Engine, ctx: ^Render_Context){
     if self.library.api.render == nil {
         return
     }
     context.allocator = self.game_allocator
     context.logger = self.game_logger
 
-    if !self.library.api.render(scene, engine, cmd) {
+    if !self.library.api.render(scene, engine, ctx) {
         context.logger = engine.logger
         log.errorf("Game failed to render properly")
     }
